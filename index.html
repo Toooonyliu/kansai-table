@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>关西食旅 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp" as="image">
-<link rel="stylesheet" href="travel.css?v=atlas3">
+<link rel="stylesheet" href="travel.css?v=speech1">
 </head>
 <body>
 <header class="topbar">
@@ -246,18 +246,21 @@ function portrait(id) {
 function cityScene(day) {
   const region = activeRegion(day);
   const scene = scenes[region];
-  const entries = Object.entries(linesFor(day));
+  const lines = linesFor(day);
+  const entries = Object.entries(lines);
+  const greeting = '<div class="speech" aria-live="polite"><span>'+scene.name+' / '+scene.english+
+    '</span><strong>'+lines[speaker]+'</strong></div>';
   const cast = entries.map(([id,line]) => {
     const name = friends[id].name;
-    const greeting = '<span class="speech"><span>'+scene.name+' / '+scene.english+'</span><strong>'+line+'</strong></span>';
     return '<button class="speaker" data-speaker="'+id+'" aria-label="'+name+'，'+line+'" aria-pressed="'+(id===speaker)+'">'+
-      greeting+portrait(id)+'<span class="friend-name">'+name+'</span></button>';
+      portrait(id)+'<span class="friend-name">'+name+'</span></button>';
   }).join('');
   return '<div class="scene scene-'+region+'" data-size="'+entries.length+'" role="group" aria-label="'+
-    scene.name+'，'+entries.length+' 人同行，点头像看对话">'+cast+'</div>';
+    scene.name+'，'+entries.length+' 人同行，点头像看对话">'+greeting+cast+'</div>';
 }
 function say(button) {
   speaker = button.dataset.speaker;
+  main.querySelector('.speech strong').textContent = linesFor(currentDay())[speaker];
   for (const person of main.querySelectorAll('[data-speaker]')) {
     person.setAttribute('aria-pressed', String(person === button));
   }
