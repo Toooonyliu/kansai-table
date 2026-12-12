@@ -138,11 +138,20 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .booking-copy,.unlock-code{min-height:34px;user-select:text;-webkit-user-select:text}
 .booking-copy strong{font:650 14px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace}
 .booking-copy .icon,.unlock-code .icon,.booking-more .icon{width:15px;height:15px}
+.confirmation{border-top:1px dashed var(--rule);padding:12px 0 8px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.confirmed{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#146648;font-variant-numeric:tabular-nums}
+.confirmed .icon{width:16px;height:16px;stroke-width:2.5}
+.course{margin-top:6px;font-weight:600;font-size:14px}
+.course span{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-weight:400}
+.confirmation summary{cursor:pointer;padding:8px 0 5px;font-size:12px;color:var(--muted)}
+.confirmation p,.sheet .confirmation p{margin:0 0 7px;color:#484745;font-size:13px;line-height:1.6}
+.confirmation a{display:inline-flex;align-items:center;color:var(--blue);min-height:35px}
+.update-orders{margin-top:13px}
 .booking-actions{flex-wrap:nowrap}
 .booking-actions .action{padding-inline:4px;flex:1;font-size:13px;min-width:0}
 .landmark-actions{margin-top:11px}
 .landmark-actions .action{width:100%}
-.booking-more{margin:5px 0 -7px}
+.booking-more{margin:5px 0 -7px;gap:0 12px}
 .booking-more .action{font-size:12px;min-height:35px;border:none;color:var(--blue);padding:0}
 .booking-more .minor{color:var(--muted)}
 .overlap,.sheet .overlap{display:flex;align-items:center;color:#963011;background:#fff0e4;padding:10px 13px;border-radius:12px;font-size:13px;gap:8px}

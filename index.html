@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>关西食旅 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp" as="image">
-<link rel="stylesheet" href="travel.css?v=friends1">
+<link rel="stylesheet" href="travel.css?v=tickets2">
 </head>
 <body>
 <header class="topbar">
@@ -306,6 +306,39 @@ function itinerary() {
 const bookingKey = 'bookings-2026';
 let bookings = null;
 let remembered = false;
+const receiptUrls = new Map();
+const maxBookingBytes = 4500000;
+
+// The private import owns the PDF bytes. There are no hosted confirmation files.
+function parseConfirmation(value) {
+  if (value == null) return undefined;
+  const {minutes, course, phone, systemFee, price, extra, policy, pdf} = value;
+  const shortText = t => typeof t === 'string' && t.length > 0 && t.length <= 160;
+  const isYen = n => Number.isSafeInteger(n) && n >= 0 && n < 10000000;
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 480 ||
+      !shortText(course) || !shortText(policy) || (extra != null && !shortText(extra)) ||
+      !isYen(systemFee) || (price != null && !isYen(price)) ||
+      typeof phone !== 'string' || !/^\+81\d{9,10}$/.test(phone) ||
+      typeof pdf !== 'string' || pdf.length > 2100000 || pdf.length % 4 !== 0 ||
+      !pdf.startsWith('JVBERi0') || !/^[A-Za-z0-9+/]+={0,2}$/.test(pdf) ||
+      !atob(pdf.slice(-1024)).includes('%%EOF')) throw new Error('Invalid confirmation');
+  return {minutes,course,phone,systemFee,price,extra,policy,pdf};
+}
+
+function receiptUrl(confirmation) {
+  if (!receiptUrls.has(confirmation)) {
+    const raw = atob(confirmation.pdf);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    receiptUrls.set(confirmation,URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})));
+  }
+  return receiptUrls.get(confirmation);
+}
+
+function revokeReceipts() {
+  for (const url of receiptUrls.values()) URL.revokeObjectURL(url);
+  receiptUrls.clear();
+}
 
 function safeOrderUrl(value) {
   try {
@@ -330,7 +363,7 @@ function parseOrders(input) {
     if (!order || !trusted.includes(new URL(order).hostname) ||
       (row.email && (!email || new URL(email).hostname !== 'mail.google.com'))) throw new Error('Invalid order link');
     entries.set(row.id,{id:row.id,date:row.date,time:row.time,party:row.party,code:row.code,
-      order,email,custom:safeOrderUrl(row.custom)});
+      order,email,custom:safeOrderUrl(row.custom),confirmation:parseConfirmation(row.confirmation)});
   }
   return entries;
 }
@@ -350,6 +383,7 @@ function restoreBookings() {
 
 function clearBookings() {
   const saved = !remembered || writeLocal(bookingKey,null);
+  revokeReceipts();
   bookings = null;
   remembered = false;
   dialog.close();
@@ -364,17 +398,19 @@ function sheetContent(html) {
   dialog.scrollTop = 0;
 }
 
-function showPrivacy() {
-  if (!bookings) {
-    sheetContent(portrait(speaker)+'<h2 id="detail-title">导入预约</h2><p>选择私人预约文件，即可在行程中查看时间、人数、预约码和订单链接。</p>' +
+function showPrivacy(update = false) {
+  if (!bookings || update) {
+    const action = bookings ? '更新预约' : '导入预约';
+    sheetContent(portrait(speaker)+'<h2 id="detail-title">'+action+'</h2><p>选择行程的 JSON 文件，查看预约信息和随附的 PDF 确认单。</p>' +
       '<form id="import-orders" class="collection-form private-form"><label>预约文件<input class="field" type="file" name="orders" required accept=".json,application/json"></label>' +
-      '<label class="remember"><input type="checkbox" name="remember">在此浏览器记住预约</label>' +
+      '<label class="remember"><input type="checkbox" name="remember"'+(remembered ? ' checked' : '')+'>在此浏览器记住预约</label>' +
       '<p>文件只在本机读取。仅在个人设备上勾选，其他使用此浏览器的人也能查看。可在「我的预约」中清除记录。</p>' +
-      '<p class="form-error" role="alert"></p><button class="action primary">' + icon('ticket') + '导入预约</button></form>');
+      '<p class="form-error" role="alert"></p><button class="action primary">' + icon('ticket') + action + '</button></form>');
     return;
   }
   sheetContent('<h2 id="detail-title">我的预约</h2><p>日本当地时间 · 点餐厅查看详情</p>' +
-    '<p class="overlap">' + icon('alert') + '1 月 1 日两笔午餐时间重叠，均已保留。</p>' +
+    '<button class="action update-orders" data-update-orders>' + icon('ticket') + '更新预约文件</button>' +
+    lunchNotice() +
     '<div class="ticket-list">' + restaurants.map(r => stopCard(r)).join('') + '</div>' +
     '<button class="action lock-button" data-lock>' + icon('lock') + '隐藏并清除本地预约</button>');
 }
@@ -398,14 +434,28 @@ async function saveForm(form) {
   try {
     if (form.id === 'import-orders') {
       const file = values.get('orders');
-      if (!file || file.size > 50000) throw new Error('Invalid file');
+      if (!file || file.size > maxBookingBytes) throw new Error('Invalid file');
       const parsed = parseOrders(JSON.parse(await file.text()));
       if (!dialog.open || !form.isConnected) return;
+      for (const [id,row] of parsed) {
+        const previous = bookings?.get(id);
+        if (previous?.code !== row.code) continue;
+        if (!row.custom) row.custom = previous.custom;
+        if (previous.time === row.time && previous.party === row.party)
+          row.confirmation ??= previous.confirmation;
+      }
+      const remember = values.has('remember');
+      if (remembered && !remember && !writeLocal(bookingKey,null)) {
+        error.textContent = '未能清除旧记录，请检查浏览器的存储设置。';
+        return;
+      }
+      revokeReceipts();
       bookings = parsed;
-      remembered = values.has('remember') && saveBookings();
+      remembered = remember && saveBookings();
+      if (remember && !remembered) writeLocal(bookingKey,null);
       dialog.close();
       render();
-      showToast(remembered ? '已保存 4 笔预约' : '已导入 4 笔预约，仅本次浏览有效');
+      showToast(remembered ? '已保存 4 笔预约' : remember ? '无法持久保存，预约仅本次有效' : '已导入 4 笔预约，仅本次浏览有效');
     } else {
       const id = form.dataset.order;
       const value = values.get('url').trim();
@@ -444,6 +494,36 @@ function outLink(url, label, glyph, css='') {
     icon(glyph) + escapeHtml(label) + '</a>';
 }
 
+function mealEnds(b) {
+  const [hours,minutes] = b.time.split(':').map(Number);
+  const end = hours * 60 + minutes + b.confirmation.minutes;
+  return [Math.floor(end / 60) % 24, end % 60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+
+function lunchNotice() {
+  const first = bookings.get('shibaken');
+  const next = bookings.get('tables');
+  if (first.confirmation && next.time >= mealEnds(first)) return '';
+  const detail = first.confirmation && first.time <= next.time
+    ? 'Shibaken ' + first.time + '–' + mealEnds(first) + '，TABLES CAFE ' + next.time + ' 开始。'
+    : '两笔预约均已保留。';
+  return '<p class="overlap">' + icon('alert') + '<span>1 月 1 日午餐时间重叠。' + detail + '</span></p>';
+}
+
+function confirmationDetails(b) {
+  const c = b.confirmation;
+  const yen = value => value.toLocaleString('ja-JP') + ' 日元';
+  return '<div class="confirmation"><div class="confirmed">' + icon('check') +
+    '已确认 · ' + c.minutes + ' 分钟 · 至 ' + mealEnds(b) + '</div>' +
+    '<div class="course">' + escapeHtml(c.course) +
+    (c.price != null ? '<span>' + yen(c.price) + ' / 人（含税）</span>' : '') + '</div>' +
+    '<details><summary>费用与取消须知</summary>' +
+    '<p>餐费到店支付。' + escapeHtml(c.extra) + '本单预订时已收系统费 ' +
+    yen(c.systemFee) + '（全员合计），取消或更改人数不退。</p>' +
+    '<p>' + escapeHtml(c.policy) + '</p><a href="tel:' + c.phone + '">联系餐厅 ' + c.phone + '</a>' +
+    '</details></div>';
+}
+
 function bookingDetails(r) {
   const b = bookings?.get(r.id);
   const day = dayFor(r);
@@ -454,10 +534,13 @@ function bookingDetails(r) {
     (b ? '<button class="booking-copy" data-copy="' + r.id + '" aria-label="复制预约码 ' + escapeHtml(b.code) +
     '"><strong>' + escapeHtml(b.code) + '</strong>' + icon('copy') + '</button>' :
     '<button class="unlock-code" data-privacy>' + icon('lock') + '导入</button>') + '</span></div>';
-  return info + '<div class="booking-actions">' + outLink(placeUrl(r),'Google Maps','map','primary') +
-    (b ? outLink(b.custom || b.order,b.email && !b.custom ? 'Tabelog 预约列表' : '查看预约单','ticket') :
-    '<button class="action" data-privacy>' + icon('ticket') + '查看预约单</button>') + '</div>' +
-    (b ? '<div class="booking-more">' +
+  const platformLink = b ? outLink(b.custom || b.order,b.email && !b.custom ? 'Tabelog 预约列表' : '查看预约单','ticket') :
+    '<button class="action" data-privacy>' + icon('ticket') + '查看预约单</button>';
+  const pdf = b?.confirmation;
+  return info + (pdf ? confirmationDetails(b) : '') +
+    '<div class="booking-actions">' + outLink(placeUrl(r),'Google Maps','map','primary') +
+    (pdf ? outLink(receiptUrl(pdf),'确认单 PDF','ticket') : platformLink) + '</div>' +
+    (b ? '<div class="booking-more">' + (pdf ? platformLink : '') +
     (b.email ? outLink(b.email,'确认邮件','mail') : '') +
     '<button class="minor" data-change-link="' + r.id + '">编辑链接</button></div>' : '');
 }
@@ -573,7 +656,7 @@ function stopCard(place, index) {
 
 function mapDeck(places) {
   const conflict = bookings && places.some(p=>p.id === 'shibaken') && places.some(p=>p.id === 'tables');
-  const notice = conflict ? '<p class="overlap">' + icon('alert') + '两笔午餐时间重叠，均已保留。</p>' : '';
+  const notice = conflict ? lunchNotice() : '';
   const controls = '<div class="map-switch" role="group" aria-label="地图样式">' +
     ['guide','street'].map((mode,i)=>'<button data-map-style="'+mode+'" aria-pressed="'+(mapStyle===mode)+'">'+
       (i ? '街道' : '插画')+'</button>').join('') + '</div>';
@@ -756,6 +839,7 @@ document.addEventListener('click', event => {
     goTo(data.page);
   }
   if (button.hasAttribute('data-privacy')) showPrivacy();
+  if (button.hasAttribute('data-update-orders')) showPrivacy(true);
   if (data.copy) copyBooking(data.copy,button);
   if (data.changeLink) editLink(data.changeLink);
   if (button.hasAttribute('data-lock')) clearBookings();
@@ -900,6 +984,9 @@ dialog.addEventListener('close', () => {
 
 render();
 restoreBookings();
+globalThis.addEventListener?.('hashchange', () => {
+  if (location.hash === '#bookings') showPrivacy();
+});
 </script>
 </body>
 </html>
