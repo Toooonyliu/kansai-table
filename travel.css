@@ -1,0 +1,109 @@
+.preview{background:var(--white);font-size:12px;min-height:38px;font-weight:650;color:var(--red);border-color:#eddcd7}
+.preview .icon,.booking-copy .icon,.unlock-code .icon,.booking-more .icon{width:15px;height:15px}
+.hero img{opacity:0;transition:opacity .3s ease-out}
+.hero img.ready{opacity:1}
+.hero figcaption{display:grid;gap:6px}
+.hero h1{margin:0}
+.hero-place{font-size:12px;letter-spacing:.18em;font-weight:650;color:#fff3df}
+.scene-kobe{background:linear-gradient(160deg,#23344e,#4d7285 58%,#c78950 59%,#386370 72%,#142838)}
+.scene-kobe img{object-position:50% 52%}
+.scene-himeji{background:linear-gradient(150deg,#7997ac,#d0e3e7 53%,#9aaf86 54%,#3a685c)}
+.scene-himeji img{object-position:50% 41%}
+.scene-pending{background:repeating-radial-gradient(ellipse at 80% 110%,transparent 0 13px,#ffffff20 14px 15px),linear-gradient(125deg,#7a4037,#b97760)}
+.calendar{position:relative}
+.free-day,.stop-header,.booking-actions,.booking-more,.overlap,.stop-title,.booking-copy,.unlock-code{display:flex;align-items:center}
+.free-day{gap:14px}
+.free-day p,.stop-header p{font-size:12px;color:var(--muted);margin-top:4px}
+.route-links{display:flex;gap:9px;margin-top:13px}.sheet .overlap{margin-top:12px;color:var(--amber)}
+.map-filters{display:grid;grid-template-columns:2fr 3fr}
+.travel-layout{display:grid;gap:14px;align-items:start}
+.map-panel{min-width:0}
+.map-frame{isolation:isolate;position:relative;overflow:hidden;aspect-ratio:1.58;background:#eeeade;border:1px solid #e3ded3;border-radius:18px}
+.map-frame #leaflet-map,.atlas,.atlas>svg{position:absolute;inset:0;width:100%;height:100%}
+.map-message{z-index:450;position:absolute;inset:auto 13px 23px;background:#fffffff0;text-align:center;font-size:12px;line-height:1.6;padding:8px;border-radius:10px}
+.map-switch{position:absolute;z-index:450;right:10px;top:10px;display:flex;gap:1px;padding:3px;background:#fffefaef;box-shadow:0 1px 7px #3c31251c;border-radius:12px}
+.map-switch button,.map-back{height:33px;padding:0 12px;border:0;border-radius:9px;font-size:12px;font-weight:650;background:transparent}
+.map-switch button[aria-pressed=true]{color:#fff;background:#3d3934}
+.map-frame .leaflet-control-zoom{border:0;border-radius:10px;overflow:hidden;box-shadow:0 1px 8px #342b1a22}
+.map-frame .leaflet-control-attribution{font-size:10px}
+.map-popup button{border:1px solid var(--rule);padding:6px 10px;border-radius:8px;background:white;margin-top:6px}
+.atlas{background:#efebdf}
+.atlas-title,.north,.atlas-caption{position:absolute;font-size:11px;letter-spacing:.17em;font-weight:750;color:#545244;text-shadow:0 0 4px #fff,0 0 8px #fff;pointer-events:none}
+.atlas-title{left:15px;top:14px}
+.north{bottom:12px;left:17px;letter-spacing:0;font:600 10px Georgia}
+.north::before{content:"";display:block;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);background:linear-gradient(90deg,#52574d 50%,#969986 50%);width:11px;height:17px;margin:0 -2px 2px}
+.atlas-caption{right:12px;bottom:10px;font-size:10px;font-weight:500;letter-spacing:.07em}
+.guide-pin,.cluster{position:absolute;border:0;padding:0}
+.guide-pin{width:44px;height:44px;display:grid;place-items:center;background:transparent;transform:translate(-50%,-85%)}
+.pin-head,.number{background:var(--red);color:white;display:grid;place-items:center;font:700 14px/1 -apple-system,BlinkMacSystemFont,sans-serif}
+.pin-head{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:2px solid white;box-shadow:-2px 3px 5px #29170033}
+.pin-head b{transform:rotate(45deg)}
+.landmark{background:#28676c}
+.pin-title{position:absolute;top:50%;transform:translateY(-50%);background:#fffefa;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px #43371c26}
+.left .pin-title{right:calc(100% - 1px)}
+.right .pin-title{left:calc(100% - 1px)}
+.guide-pin.is-active,.guide-pin:hover,.guide-pin:focus-visible{z-index:1}
+.guide-pin.is-active .pin-title,.guide-pin:hover .pin-title{background:#322e29;color:white}
+.cluster,.map-back{background:white;box-shadow:0 2px 7px #43371c28}
+.cluster{transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px 5px 5px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.cluster b{background:#37322b;color:white;border-radius:50%;width:25px;line-height:25px}
+.cluster span{font-size:17px;color:var(--muted)}
+.map-back{position:absolute;left:10px;top:8px}
+.atlas:has(.map-back) .atlas-title{display:none}
+.ticket-list{min-width:0;display:grid;gap:11px}
+.stop-card{background:var(--white);border:1px solid var(--rule);padding:14px;border-radius:17px;min-width:0;scroll-margin:16px 0 calc(var(--nav) + 16px)}
+.stop-card.is-active{border-color:#b38a72;box-shadow:0 3px 10px #8047120a}
+.stop-card:focus{outline:none}
+.stop-header{gap:11px}
+.number{border:0;border-radius:50%;width:31px;height:31px;flex:none}
+.stop-title{border:0;background:transparent;font-size:16px;line-height:1.23;font-weight:700;text-align:left;padding:0;gap:4px}
+.stop-title .icon{width:15px;height:15px;color:var(--muted)}
+.minor,.booking-copy,.unlock-code{border:0;background:none;padding:0;gap:4px;color:var(--red);font-weight:600}
+.minor{margin-left:auto;min-width:40px;min-height:34px;font-size:12px;flex:none}
+.booking-data{display:grid;grid-template-columns:1fr .58fr 1.18fr;padding:11px 0 9px;margin:12px 0 0;border-top:1px dashed #ded8ce;font-variant-numeric:tabular-nums}
+.booking-data>span{display:grid;grid-template-rows:auto 30px;align-items:center;justify-items:start}
+.booking-data small{color:var(--muted);font-size:11px}
+.booking-data strong,.booking-copy,.unlock-code{font-size:13px;white-space:nowrap}
+.booking-copy,.unlock-code{min-height:31px;user-select:text;-webkit-user-select:text}
+.booking-copy strong{font:650 14px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace}
+.booking-actions{gap:7px}
+.booking-actions .action{padding-inline:4px;flex:1;font-size:13px;min-width:0}
+.landmark-actions{margin-top:12px}
+.landmark-actions .action{width:100%}
+.booking-more{margin:5px 0 -7px;gap:8px}
+.booking-more .action{font-size:12px;min-height:35px;background:none;border:none;color:var(--red);padding:0}
+.booking-more .minor{color:var(--muted)}
+.overlap{color:var(--amber);background:var(--amber-soft);padding:9px 13px;border-radius:11px;font-size:12px;gap:7px}
+.overlap .icon{width:16px;height:16px}
+.sheet .booking-data{margin-bottom:3px}
+.sheet .ticket-list,.private-form,.lock-button{margin-top:16px}
+.private-form{gap:13px}
+.private-form .remember{display:flex;align-items:center;gap:8px;cursor:pointer}
+.remember input{width:18px;height:18px;accent-color:var(--red);margin:0}
+.sheet .form-error{color:var(--red)}
+.form-error:empty{display:none}
+.sheet .stop-header p{font-size:12px}
+@media(min-width:760px){
+  .travel-layout{grid-template-columns:minmax(0,1.28fr) minmax(330px,1fr);gap:20px}
+  .map-panel{position:sticky;top:16px}
+  .map-frame{aspect-ratio:1.4}
+  .hero-place{font-size:15px}
+  .stop-card{padding:16px}
+  .date{min-height:72px}
+}
+@media(max-width:759px){
+  .map-frame{min-height:235px}
+  .map-frame:has(#leaflet-map){min-height:285px}
+}
+@media(max-width:380px){
+  .wrap{padding-inline:12px}
+  .stop-card{padding:12px}
+  .sheet{padding-inline:10px}
+  .booking-copy strong,.booking-data strong,.booking-actions .action{font-size:12px}
+  .booking-actions .action{gap:3px}
+  .pin-title{font-size:11px;padding:6px 7px}
+  .map-switch button{padding-inline:9px}
+  .cluster{font-size:12px;gap:3px}
+}
+@media(prefers-reduced-motion:reduce){.hero img{transition:none}}
+.private-form input[type=file]{padding:9px;font-size:14px}
