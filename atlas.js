@@ -16,6 +16,7 @@ const cityPoints = {osaka:[81,55],kobe:[49,23],himeji:[18,46]};
 
 // These close-ups are details in the artwork, separate from itinerary stops.
 const illustrations = {
+  tokyo: {name:'东京', sights:[['新宿',19,21],['浅草',73,22],['东京站',49,50],['涩谷',17,78],['东京塔',82,74]]},
   osaka: {name:'大阪', sights:[['梅田',21,17],['中之岛',57,25],['道顿堀',22,79],['大阪城',80,76]]},
   kobe: {name:'神户', sights:[['山间缆车',26,19],['北野异人馆',55,26],['南京町',17,55],['神户港',34,78]]},
   himeji: {name:'姬路', sights:[['书写山圆教寺',16,20],['姬路城',76,20],['城下町',36,69],['日式庭园',81,70]]},
@@ -45,7 +46,8 @@ function focusArtwork(button) {
 }
 function atlas(places, requestedRegion) {
   const regions = [...new Set(places.map(p=>p.region))];
-  const region = regions.length === 1 ? regions[0] : regions.includes(requestedRegion) ? requestedRegion : 'kansai';
+  const region = !places.length && illustrations[requestedRegion] ? requestedRegion :
+    regions.length === 1 ? regions[0] : regions.includes(requestedRegion) ? requestedRegion : 'kansai';
   const overview = region === 'kansai';
   const groups = new Map();
   for (const place of places) {
@@ -64,7 +66,7 @@ function atlas(places, requestedRegion) {
       (overview ? icon('next') : '') + '</span></button>';
   }).join('');
   const city = illustrations[region].name;
-  const label = overview ? '关西 · 点城市展开' : city + ' · 区域示意';
+  const label = !places.length ? '点插画看地标' : overview ? '关西 · 点城市展开' : city + ' · 区域示意';
   const back = regions.length > 1 && !overview ? '<button class="map-back" data-zoom-region="">' +
     icon('next')+'全部城市</button>' : '';
   return '<div class="atlas '+region+'" role="region" aria-label="'+city+'插画地图">' +

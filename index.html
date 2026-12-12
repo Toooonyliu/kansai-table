@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
-<title>关西食旅 · Kansai Table</title>
+<title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp" as="image">
-<link rel="stylesheet" href="travel.css?v=speech1">
+<link rel="stylesheet" href="travel.css?v=tokyo4">
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topline">
     <button class="brand" type="button" data-page="itinerary" aria-label="关西食旅首页">
       <strong>Kansai Table</strong>
-      <small>关西食旅 &nbsp; 2026.12.30 — 2027.01.06</small>
+      <small>关西与东京 &nbsp; 2026.12.30 — 2027.01.06</small>
     </button>
-    <button class="preview" id="privacy" data-privacy type="button">我的预约</button>
+    <button class="preview" id="privacy" data-book="open" type="button">预约簿</button>
   </div>
 </header>
 <main class="wrap" id="main"></main>
 <nav class="bottom" aria-label="主导航"><div class="wrap" id="nav"></div></nav>
 <dialog id="detail" aria-labelledby="detail-title"><div class="sheet"><form method="dialog" class="sheet-top"><button class="close" aria-label="关闭详情"></button></form><div id="detail-content"></div></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="atlas.js?v=atlas3"></script>
+<script src="atlas.js?v=tokyo4"></script>
 <script>
 'use strict';
 
@@ -64,9 +64,9 @@ const days = [
   {id:'2027-01-01', weekday:'五', city:'大阪', region:'osaka', theme:'大阪元旦', places:['shibaken','tables','tenmangu']},
   {id:'2027-01-02', weekday:'六', city:'神户', region:'kobe', theme:'大阪 → 神户', places:['setsugetsuka']},
   {id:'2027-01-03', weekday:'日', city:'姬路', region:'himeji', theme:'姬路一日游', places:['castle','engyoji','ishida']},
-  {id:'2027-01-04', weekday:'一', city:'神户 → 大阪', region:'kobe', theme:'神户 → 大阪', places:[]},
-  {id:'2027-01-05', weekday:'二', city:'待确认', region:'pending', theme:'行程待确认', places:[]},
-  {id:'2027-01-06', weekday:'三', city:'待确认', region:'pending', theme:'行程待确认', places:[]}
+  {id:'2027-01-04', weekday:'一', city:'神户 → 东京', region:'kobe', theme:'神户 → 东京', places:[]},
+  {id:'2027-01-05', weekday:'二', city:'东京', region:'tokyo', theme:'东京', places:[]},
+  {id:'2027-01-06', weekday:'三', city:'东京', region:'tokyo', theme:'东京', places:[]}
 ];
 
 const restaurants = [
@@ -82,7 +82,7 @@ const landmarks = [
   {id:'engyoji', name:'书写山圆教寺', note:'書寫山圓教寺', region:'himeji', city:'姬路', coords:[34.891139,134.658139]}
 ];
 
-const cityOptions = [['all','所有城市'],['osaka','大阪'],['kobe','神户'],['himeji','姬路']];
+const cityOptions = [['all','所有城市'],['osaka','大阪'],['kobe','神户'],['himeji','姬路'],['tokyo','东京']];
 
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
@@ -199,7 +199,7 @@ const scenes = {
   osaka: {name:'大阪', english:'Osaka', landmark:0},
   kobe: {name:'神户', english:'Kobe', landmark:1},
   himeji: {name:'姬路', english:'Himeji', landmark:2},
-  pending: {name:'日本', english:'Japan', landmark:null}
+  tokyo: {name:'东京', english:'Tokyo', landmark:null}
 };
 
 // Positions in the two-by-two portrait sheet, in reading order.
@@ -216,12 +216,12 @@ const greetings = {
   '2027-01-01': {A:'新年第一顿！', B:'甜点我来点。', C:'四个人到齐啦！', D:'去天满宫初诣？'},
   '2027-01-02': {A:'去海边走走？', B:'港口见！', C:'出发去神户！', D:'留点肚子吃牛排。'},
   '2027-01-03': {A:'白鹭城，到了！', B:'来张合照吧！', C:'相机带了吗？', D:'晚饭回三宫！'},
-  '2027-01-04': {A:'再逛一会儿？', B:'再来张四人照！', C:'中午一起吃！', D:'下次还一起玩！'},
-  '2027-01-05': {A:'睡个懒觉？', C:'今天随便逛逛。'},
-  '2027-01-06': {A:'行李收好了吗？', C:'下次再来！'}
+  '2027-01-04': {A:'午饭后去东京！', B:'再来张四人照！', C:'中午一起吃！', D:'下次还一起玩！'},
+  '2027-01-05': {A:'想吃拉面吗？', C:'逛逛东京吧！'},
+  '2027-01-06': {A:'再逛一圈？', C:'东京，下次见！'}
 };
 const splitDate = '2027-01-04';
-const eveningGreetings = {A:'两个人吃什么？', C:'回到大阪啦！'};
+const eveningGreetings = {A:'夜宵吃什么？', C:'到东京啦！'};
 
 // Default to dinner on the evening of Jan 4 in Japan. Both periods can be previewed.
 function initialPeriod(now = Date.now()) {
@@ -230,7 +230,7 @@ function initialPeriod(now = Date.now()) {
 }
 let period = initialPeriod();
 const isEvening = day => day.id === splitDate && period === 'evening';
-const activeRegion = day => isEvening(day) ? 'osaka' : day.region;
+const activeRegion = day => isEvening(day) ? 'tokyo' : day.region;
 const linesFor = day => isEvening(day) ? eveningGreetings : greetings[day.id];
 const dishTiles = {shibaken:3,tables:4,setsugetsuka:5,ishida:6,tenmangu:7,castle:2,engyoji:8};
 let speaker = 'C';
@@ -271,17 +271,23 @@ function periodPicker() {
     '<button data-period="evening" aria-pressed="'+(period==='evening')+'">'+icon('moon')+'晚上 · 2 人</button></div>';
 }
 function freeDay(day,scene) {
-  if (day.region === 'pending') return '<p class="card empty">这一天的路线待确认。</p>';
+  if (scene === scenes.tokyo) return cityPrint('tokyo',day);
   let title = day.theme;
   let note = '当天暂无已记录的预约。';
   if (day.id === splitDate) {
-    title = isEvening(day) ? '大阪的晚上' : '神户的午餐';
-    note = isEvening(day) ? '晚上，大海和 Tony 两人同行。' : '四个人一起吃午餐，午餐后返回大阪。';
+    title = '神户的午餐';
+    note = '四人一起吃午餐，之后大海和 Tony 前往东京。';
   }
   return '<div class="card free-day" aria-live="polite">' + tile('spots',scene.landmark) +
     '<div><strong>' + title + '</strong><p>' + note + '</p></div></div>';
 }
 
+function cityPrint(region,day) {
+  const name = scenes[region].name;
+  const subtitle = day ? (day.id === splitDate && !isEvening(day) ? '四人同行' : '大海和 Tony') : name+' · 城市插画';
+  return '<div class="map-frame city-print">' + atlas([],region) +
+    '<span class="print-hint">'+subtitle+'</span></div>';
+}
 function itinerary() {
   const day = currentDay();
   const region = activeRegion(day);
@@ -292,16 +298,18 @@ function itinerary() {
     '"><small>周' + item.weekday + '</small><strong>' + shortDate(item.id) + '</strong></button>'
   ).join('');
   const places = day.places.map(id => placesById.get(id));
-  const exploreButton = day.region !== 'pending' ? '<button class="action explore-link" data-guide-food="' + region +
+  const exploreButton = region !== 'tokyo' ? '<button class="action explore-link" data-guide-food="' + region +
     '">' + icon('compass') + '探索餐厅</button>' : '';
   const cityArt = places.length ? tile('spots',scene.landmark) : '';
+  const tickets = globalThis.sharedBook?.cards(day.id,day.id === splitDate ? period : '') || '';
   return cityScene(day) +
     '<section class="itinerary" aria-label="按日期查看行程">' +
     '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityArt +
     '<h1 tabindex="-1">'+ day.theme + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
     (day.id === splitDate ? periodPicker() : '') +
-    (places.length ? mapDeck(places) : freeDay(day,scene)) + '<div class="route-links">' +
-    (day.region === 'pending' ? '' : '<button class="action" data-page="map">' + icon('map') +
+    (places.length ? mapDeck(places,tickets) : freeDay(day,scene)+tickets) + '<div class="route-links">' +
+    '<button class="action primary" data-book="add">' + icon('ticket') + '添加预约</button>' +
+    (region === 'tokyo' ? outLink('https://www.google.com/maps/search/?api=1&query=Tokyo%2CJapan','Google Maps','map') : '<button class="action" data-page="map">' + icon('map') +
       (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '</div></section>';
 }
 
@@ -546,6 +554,7 @@ function bookingDetails(r) {
     (pdf ? outLink(receiptUrl(pdf),'确认单 PDF','ticket') : platformLink) + '</div>' +
     (b ? '<div class="booking-more">' + (pdf ? platformLink : '') +
     (b.email ? outLink(b.email,'确认邮件','mail') : '') +
+    '<button class="minor" data-book="local" data-id="' + r.id + '">共享此单</button>' +
     '<button class="minor" data-change-link="' + r.id + '">编辑链接</button></div>' : '');
 }
 
@@ -572,7 +581,7 @@ function renderExploreList() {
 }
 
 function explorePage() {
-  return heading('探索餐厅','按城市查找并收藏关西餐厅。') +
+  return heading('探索餐厅','按城市查找并收藏餐厅。') +
     '<label class="searchbox">' + icon('search') + '<input class="field search" id="search" type="search" placeholder="搜索餐厅、料理或区域" aria-label="搜索餐厅、料理或区域" value="' +
     escapeHtml(explore.query) + '"></label><div class="filters"><select class="field" id="explore-region" aria-label="按城市筛选">' +
     selectOptions(cityOptions, explore.region) + '</select><button class="pill" data-saved aria-pressed="' + explore.savedOnly + '">' +
@@ -635,11 +644,17 @@ function getMapPlaces() {
 
 function mapPage() {
   const places = getMapPlaces();
+  const day = days.find(d=>d.id===mapDay);
+  const region = day ? activeRegion(day) : mapRegion;
+  const split = day?.id===splitDate;
+  const tickets = globalThis.sharedBook?.cards(mapDay,split ? period : '',mapRegion) || '';
+  const map = places.length ? mapDeck(places,tickets) :
+    (scenes[region] ? cityPrint(region,null) : '') + tickets;
   return heading('地图','按日期或城市查看地点。') +
     '<div class="filters map-filters"><select class="field" id="map-region" aria-label="地图城市">' +
     selectOptions(cityOptions, mapRegion) + '</select><select class="field" id="map-day" aria-label="地图日期">' +
     selectOptions([['all','所有日期'], ...days.map(day => [day.id, shortDate(day.id) + ' · ' + day.city])], mapDay) +
-    '</select></div>' + (places.length ? mapDeck(places) : '<p class="card empty">当天还没有地点。</p>');
+    '</select></div>' + (split ? periodPicker() : '') + map;
 }
 
 function stopCard(place, index) {
@@ -658,7 +673,7 @@ function stopCard(place, index) {
     '</div>' + link + '</article>';
 }
 
-function mapDeck(places) {
+function mapDeck(places,tickets='') {
   const conflict = bookings && places.some(p=>p.id === 'shibaken') && places.some(p=>p.id === 'tables');
   const notice = conflict ? lunchNotice() : '';
   const controls = '<div class="map-switch" role="group" aria-label="地图样式">' +
@@ -667,7 +682,7 @@ function mapDeck(places) {
   const content = mapStyle === 'guide' ? atlas(places,zoomRegion) :
     '<div id="leaflet-map" role="region" aria-label="街道地图"></div><p class="map-message" id="map-message">街道地图加载中…</p>';
   return '<div class="travel-layout"><div class="map-panel"><div class="map-frame" id="route-map">' + content + controls +
-    '</div></div><div class="ticket-list">' + notice + places.map(stopCard).join('') + '</div></div>';
+    '</div></div><div class="ticket-list">' + notice + tickets + places.map(stopCard).join('') + '</div></div>';
 }
 
 function highlightPoint(id, move=true, group=false) {
@@ -806,7 +821,7 @@ function render() {
     if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  document.getElementById('privacy').innerHTML = icon(bookings ? 'ticket' : 'lock') + (bookings ? '我的预约' : '导入预约');
+  document.getElementById('privacy').innerHTML = icon('ticket') + '预约簿';
   main.innerHTML = renderers[page]();
   if (page === 'explore') renderExploreList();
   if (document.querySelector('#leaflet-map')) setupMap();
@@ -832,6 +847,7 @@ document.addEventListener('click', event => {
   if (!button) return;
   const data = button.dataset;
   if (data.speaker !== undefined) say(button);
+  if (data.book) { if (globalThis.sharedBook) sharedBook.act(button); else showPrivacy(); return; }
   if (data.artRegion) sheetContent(artView(data.artRegion));
   if (data.lookAt !== undefined) focusArtwork(button);
   if (data.page) {
@@ -839,7 +855,7 @@ document.addEventListener('click', event => {
       mapStyle = 'guide';
       const day = currentDay();
       mapDay = day.places.length ? selectedDay : 'all';
-      mapRegion = day.places.length || day.region === 'pending' ? 'all' : activeRegion(day);
+      mapRegion = day.places.length ? 'all' : activeRegion(day);
     }
     zoomRegion = data.page === 'map' && mapDay !== 'all' ? currentDay().region : '';
     goTo(data.page);
@@ -860,11 +876,11 @@ document.addEventListener('click', event => {
   }
   if (data.period && currentDay().id === splitDate) {
     const calendar = document.querySelector('#calendar');
-    const offset = calendar.scrollLeft;
+    const offset = calendar?.scrollLeft;
     period = data.period;
     if (!linesFor(currentDay())[speaker]) speaker = 'C';
     render();
-    document.querySelector('#calendar').scrollLeft = offset;
+    if (calendar) document.querySelector('#calendar').scrollLeft = offset;
     main.querySelector('[data-period="'+period+'"]').focus({preventScroll:true});
   }
   if (data.day) {
@@ -994,5 +1010,6 @@ globalThis.addEventListener?.('hashchange', () => {
   if (location.hash === '#bookings') showPrivacy();
 });
 </script>
+<script src="shared.js?v=tokyo4"></script>
 </body>
 </html>

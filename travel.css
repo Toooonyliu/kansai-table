@@ -313,3 +313,48 @@ dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21p
   .date{min-width:36px}
   .dayhead span:last-child{font-size:10px}
 }
+
+/* The Tokyo illustration has no invented reservations or pins. */
+.city-print{max-width:768px;margin-inline:auto}
+.print-hint{position:absolute;right:15px;bottom:0;line-height:48px;font-size:14px;font-weight:600}
+.city-print+.day-shared{max-width:768px;margin:18px auto}
+.sheet .book-title{margin:-41px 45px 15px 0;font-size:23px;line-height:32px;overflow-wrap:anywhere}
+.shared-actions,.local-tools,.shared-top,.shared-code{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shared-actions{margin-top:13px}
+.shared-actions:empty,.book-status:empty{display:none}
+.shared-actions .action,.book-form .action{font-size:14px;min-height:44px;padding-inline:13px}
+.shared-top{justify-content:space-between;font-weight:600;color:var(--blue);font-size:14px}
+.shared-entry{overflow-wrap:anywhere;padding-top:10px}
+.shared-entry h3{font-size:18px;margin:2px 0 6px}
+.shared-entry+.shared-entry{margin-top:12px}
+.shared-entry p,.sheet .shared-entry p{color:#555;font-size:14px;margin:4px 0;line-height:1.5}
+.shared-entry .minor{margin-left:0;min-height:36px;font-size:14px}
+.shared-code{font-size:14px}
+.shared-code button{font:600 15px/1.3 ui-monospace,monospace;min-width:0;max-width:100%;word-break:break-all;white-space:normal;text-align:left}
+.shared-code .icon{width:16px}
+.shared-entry .shared-actions .action{padding-inline:11px;font-size:13px;flex:1 0 auto}
+.day-shared{min-width:0;margin-top:16px}
+.ticket-list .day-shared{margin-top:0}
+.day-shared h2{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 9px}
+.sheet .book-list,.sheet .local-tools{margin-top:19px}
+.local-tools{border-top:1px solid var(--rule);padding-top:14px}
+.local-tools p{width:100%}
+.book-back{padding:8px 0;min-height:44px;color:var(--blue);font-size:14px;font-weight:600}
+.local-tools .book-back{margin-left:auto;color:var(--muted)}
+.danger,.sheet .form-error{color:#ac311a}
+.sheet .book-status{color:var(--blue);margin-bottom:10px}
+.sheet:has(.book-title) p{font-size:14px;line-height:1.55}
+.sheet .book-form{margin-top:16px;gap:15px;grid-template-columns:minmax(0,1fr)}
+.book-form .pair{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+.book-form label,.share-url{font-size:14px;line-height:1.45;min-width:0;grid-template-columns:minmax(0,1fr)}
+.book-form input,.book-form select{font-weight:400;max-width:100%}
+.book-form .pdf-box{background:#f2f6ff;border:1px dashed #a3bbe7;padding:13px;border-radius:13px;color:#1a4496}
+.pdf-box input{width:100%;font-size:14px;min-height:34px}
+.pdf-box input::file-selector-button{background:#fff;border:1px solid #ced8ed;border-radius:18px;color:#1a4496;padding:8px 12px;margin-right:8px}
+.book-form .pdf-clear{display:flex;gap:8px;align-items:center}
+.book-form .pdf-clear input{width:17px;height:17px}
+.share-url{margin-top:15px;display:grid;gap:6px}
+.share-url input{font-size:16px}
+.book-actions{gap:7px}
+.book-actions .action{padding-inline:11px}
+@media(max-width:380px){.book-actions .action{font-size:13px;padding-inline:9px}}
