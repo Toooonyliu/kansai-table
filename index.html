@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <title>关西食旅 · Kansai Table</title>
-<link rel="preload" href="assets/locals.webp" as="image">
-<link rel="stylesheet" href="travel.css?v=paper1">
+<link rel="preload" href="assets/friends.webp" as="image">
+<link rel="stylesheet" href="travel.css?v=friends1">
 </head>
 <body>
 <header class="topbar">
@@ -185,9 +185,8 @@ function showToast(message) {
 }
 
 function heading(title, subtitle) {
-  const face = {explore:2,collection:5,map:6}[page];
   return '<header class="page-head"><div><h1 tabindex="-1">' + title + '</h1><p>' + subtitle + '</p></div>' +
-    tile('locals',face)+'</header>';
+    portrait(speaker)+'</header>';
 }
 
 const platforms = {shibaken:'Tabelog', tables:'Retty', setsugetsuka:'TableCheck', ishida:'Tabelog'};
@@ -196,74 +195,108 @@ const currentDay = () => days.find(day => day.id === selectedDay);
 const dayFor = place => days.find(day => day.places.includes(place.id));
 const motion = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth';
 const scenes = {
-  osaka: {name:'大阪', english:'Osaka', cast:[5,0,1,2,6], landmark:0},
-  kobe: {name:'神户', english:'Kobe', cast:[2,3,4,5,7], landmark:1},
-  himeji: {name:'姬路', english:'Himeji', cast:[0,6,7,8,3], landmark:2},
-  pending: {name:'关西', english:'Kansai', cast:[8,1,5,7,4], landmark:null}
+  osaka: {name:'大阪', english:'Osaka', landmark:0},
+  kobe: {name:'神户', english:'Kobe', landmark:1},
+  himeji: {name:'姬路', english:'Himeji', landmark:2},
+  pending: {name:'日本', english:'Japan', landmark:null}
 };
-// Five speakers on wide screens, three on a phone. The middle one greets you.
-const remarks = [
-  ['刚到大阪？','先放下行李吧。','欢迎来大阪！','今晚想吃什么？','去道顿堀走走？'],
-  ['最后一天啦！','跨年吃荞麦面？','大阪，明年见！','倒数准备好了吗？','新年快乐！'],
-  ['新年第一餐！','先去吃炸猪排？','新年快乐！','甜点留给我。','去天满宫初诣吧。'],
-  ['大阪，再见！','准备好胃口。','神户见！','今晚吃铁板烧。','去港边吹吹风？'],
-  ['相机带了吗？','去看白鹭城！','姬路一日游！','书写山也不错。','晚饭回三宫。'],
-  ['早安，神户。','再逛一会儿？','午饭后回大阪！','咖啡来一杯？','别落下行李。'],
-  ['睡个懒觉？','想去哪里？','今天自由发挥。','随便逛逛吧。','路上见！'],
-  ['再来一杯？','行李收好了吗？','下次再来！','还想买点什么？','一路顺风。']
-];
+
+// Positions in the two-by-two portrait sheet, in reading order.
+const friends = {
+  A: {name:'大海', cell:0},
+  B: {name:'Sylvia', cell:1},
+  C: {name:'Tony', cell:2},
+  D: {name:'军儿', cell:3}
+};
+// Only those travelling together in a given period have a line.
+const greetings = {
+  '2026-12-30': {A:'今晚吃点啥？', C:'到大阪啦！'},
+  '2026-12-31': {A:'跨年吃荞麦面？', C:'三、二、一！'},
+  '2027-01-01': {A:'新年第一顿！', B:'甜点我来点。', C:'四个人到齐啦！', D:'去天满宫初诣？'},
+  '2027-01-02': {A:'去海边走走？', B:'港口见！', C:'出发去神户！', D:'留点肚子吃牛排。'},
+  '2027-01-03': {A:'白鹭城，到了！', B:'来张合照吧！', C:'相机带了吗？', D:'晚饭回三宫！'},
+  '2027-01-04': {A:'再逛一会儿？', B:'再来张四人照！', C:'中午一起吃！', D:'下次还一起玩！'},
+  '2027-01-05': {A:'睡个懒觉？', C:'今天随便逛逛。'},
+  '2027-01-06': {A:'行李收好了吗？', C:'下次再来！'}
+};
+const splitDate = '2027-01-04';
+const eveningGreetings = {A:'两个人吃什么？', C:'回到大阪啦！'};
+
+// Default to dinner on the evening of Jan 4 in Japan. Both periods can be previewed.
+function initialPeriod(now = Date.now()) {
+  const jst = new Date(now + 9 * 3600000).toISOString();
+  return jst.slice(0,10) === splitDate && jst.slice(11,13) >= '17' ? 'evening' : 'lunch';
+}
+let period = initialPeriod();
+const isEvening = day => day.id === splitDate && period === 'evening';
+const activeRegion = day => isEvening(day) ? 'osaka' : day.region;
+const linesFor = day => isEvening(day) ? eveningGreetings : greetings[day.id];
 const dishTiles = {shibaken:3,tables:4,setsugetsuka:5,ishida:6,tenmangu:7,castle:2,engyoji:8};
-let speaker = 2;
+let speaker = 'C';
 function tile(sheet,cell) {
+  const columns = sheet === 'friends' ? 2 : 3;
+  const step = 100 / (columns - 1);
   return '<span aria-hidden="true" class="art '+sheet+'" style="background-position:' +
-    (cell%3)*50+'% '+Math.floor(cell/3)*50+'%"></span>';
+    (cell%columns)*step+'% '+Math.floor(cell/columns)*step+'%"></span>';
+}
+function portrait(id) {
+  return tile('friends',friends[id].cell);
 }
 function cityScene(day) {
-  const scene = scenes[day.region];
-  const lines = remarks[days.indexOf(day)];
-  const cast = scene.cast.map((face,i) => {
-    const greeting = '<span class="speech"><span>'+scene.name+' / '+scene.english+'</span><strong>'+lines[i]+'</strong></span>';
-    return '<button class="speaker" data-speaker="'+i+'" aria-label="'+scene.name+'，'+lines[i]+'" aria-pressed="'+(i===speaker)+'">'+
-      greeting+tile('locals',face)+'</button>';
+  const region = activeRegion(day);
+  const scene = scenes[region];
+  const entries = Object.entries(linesFor(day));
+  const cast = entries.map(([id,line]) => {
+    const name = friends[id].name;
+    const greeting = '<span class="speech"><span>'+scene.name+' / '+scene.english+'</span><strong>'+line+'</strong></span>';
+    return '<button class="speaker" data-speaker="'+id+'" aria-label="'+name+'，'+line+'" aria-pressed="'+(id===speaker)+'">'+
+      greeting+portrait(id)+'<span class="friend-name">'+name+'</span></button>';
   }).join('');
-  return '<div class="scene scene-'+day.region+'" role="group" aria-label="'+scene.name+'，点人物看旅行提示">'+cast+'</div>';
+  return '<div class="scene scene-'+region+'" data-size="'+entries.length+'" role="group" aria-label="'+
+    scene.name+'，'+entries.length+' 人同行，点头像看对话">'+cast+'</div>';
 }
-// Keep the bubble visible when a wide layout narrows to three portraits.
-globalThis.matchMedia?.('(max-width: 759px)').addEventListener?.('change', event => {
-  if (event.matches && (speaker === 0 || speaker === 4)) {
-    speaker = 2;
-    const middle = main.querySelector('[data-speaker="2"]');
-    if (middle) say(middle);
-  }
-});
 function say(button) {
-  speaker = Number(button.dataset.speaker);
+  speaker = button.dataset.speaker;
   for (const person of main.querySelectorAll('[data-speaker]')) {
     person.setAttribute('aria-pressed', String(person === button));
   }
 }
+function periodPicker() {
+  return '<div class="period-picker" role="group" aria-label="1月4日同行时段">' +
+    '<button data-period="lunch" aria-pressed="'+(period==='lunch')+'">'+icon('sun')+'午餐 · 4 人</button>' +
+    '<button data-period="evening" aria-pressed="'+(period==='evening')+'">'+icon('moon')+'晚上 · 2 人</button></div>';
+}
+function freeDay(day,scene) {
+  if (day.region === 'pending') return '<p class="card empty">这一天的路线待确认。</p>';
+  let title = day.theme;
+  let note = '当天暂无已记录的预约。';
+  if (day.id === splitDate) {
+    title = isEvening(day) ? '大阪的晚上' : '神户的午餐';
+    note = isEvening(day) ? '晚上，大海和 Tony 两人同行。' : '四个人一起吃午餐，午餐后返回大阪。';
+  }
+  return '<div class="card free-day" aria-live="polite">' + tile('spots',scene.landmark) +
+    '<div><strong>' + title + '</strong><p>' + note + '</p></div></div>';
+}
 
 function itinerary() {
   const day = currentDay();
-  const scene = scenes[day.region];
+  const region = activeRegion(day);
+  const scene = scenes[region];
   const dayButtons = days.map(item =>
     '<button class="date" data-day="' + item.id + '" aria-pressed="' +
     (item.id === selectedDay) + '" aria-label="' + longDate(item.id) + ' 周' + item.weekday + ' ' + item.city +
     '"><small>周' + item.weekday + '</small><strong>' + shortDate(item.id) + '</strong></button>'
   ).join('');
   const places = day.places.map(id => placesById.get(id));
-  const emptyDay = day.region === 'pending' ? '<p class="card empty">这一天的路线待确认。</p>' :
-    '<div class="card free-day">' + tile('spots',scene.landmark) + '<div><strong>' + day.theme +
-    '</strong><p>' + (day.id === '2027-01-04' ? '上午和午餐留在神户，午餐后返回大阪。' : '当天暂无已记录的预约。') +
-    '</p></div></div>';
-  const exploreButton = day.region !== 'pending' ? '<button class="action explore-link" data-guide-food="' + day.region +
+  const exploreButton = day.region !== 'pending' ? '<button class="action explore-link" data-guide-food="' + region +
     '">' + icon('compass') + '探索餐厅</button>' : '';
   const cityArt = places.length ? tile('spots',scene.landmark) : '';
   return cityScene(day) +
     '<section class="itinerary" aria-label="按日期查看行程">' +
     '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityArt +
     '<h1 tabindex="-1">'+ day.theme + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
-    (places.length ? mapDeck(places) : emptyDay) + '<div class="route-links">' +
+    (day.id === splitDate ? periodPicker() : '') +
+    (places.length ? mapDeck(places) : freeDay(day,scene)) + '<div class="route-links">' +
     (day.region === 'pending' ? '' : '<button class="action" data-page="map">' + icon('map') +
       (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '</div></section>';
 }
@@ -333,7 +366,7 @@ function sheetContent(html) {
 
 function showPrivacy() {
   if (!bookings) {
-    sheetContent(tile('locals',1)+'<h2 id="detail-title">导入预约</h2><p>选择私人预约文件，即可在行程中查看时间、人数、预约码和订单链接。</p>' +
+    sheetContent(portrait(speaker)+'<h2 id="detail-title">导入预约</h2><p>选择私人预约文件，即可在行程中查看时间、人数、预约码和订单链接。</p>' +
       '<form id="import-orders" class="collection-form private-form"><label>预约文件<input class="field" type="file" name="orders" required accept=".json,application/json"></label>' +
       '<label class="remember"><input type="checkbox" name="remember">在此浏览器记住预约</label>' +
       '<p>文件只在本机读取。仅在个人设备上勾选，其他使用此浏览器的人也能查看。可在「我的预约」中清除记录。</p>' +
@@ -717,7 +750,7 @@ document.addEventListener('click', event => {
       mapStyle = 'guide';
       const day = currentDay();
       mapDay = day.places.length ? selectedDay : 'all';
-      mapRegion = day.places.length || day.region === 'pending' ? 'all' : day.region;
+      mapRegion = day.places.length || day.region === 'pending' ? 'all' : activeRegion(day);
     }
     zoomRegion = data.page === 'map' && mapDay !== 'all' ? currentDay().region : '';
     goTo(data.page);
@@ -735,10 +768,19 @@ document.addEventListener('click', event => {
     zoomRegion = data.zoomRegion;
     render();
   }
+  if (data.period && currentDay().id === splitDate) {
+    const calendar = document.querySelector('#calendar');
+    const offset = calendar.scrollLeft;
+    period = data.period;
+    if (!linesFor(currentDay())[speaker]) speaker = 'C';
+    render();
+    document.querySelector('#calendar').scrollLeft = offset;
+    main.querySelector('[data-period="'+period+'"]').focus({preventScroll:true});
+  }
   if (data.day) {
     const oldPosition = document.querySelector('#calendar').scrollLeft;
     selectedDay = data.day;
-    speaker = 2;
+    speaker = 'C';
     mapStyle = 'guide';
     zoomRegion = currentDay().region;
     mapRegion = 'all';
@@ -836,7 +878,7 @@ document.addEventListener('change', event => {
       if (mapRegion !== 'all') mapDay = 'all';
     } else {
       mapDay = field.value;
-      if (mapDay !== 'all') { mapRegion = 'all'; selectedDay = mapDay; speaker = 2; zoomRegion = currentDay().region; }
+      if (mapDay !== 'all') { mapRegion = 'all'; selectedDay = mapDay; speaker = 'C'; zoomRegion = currentDay().region; }
     }
     render();
     document.getElementById(field.id)?.focus({preventScroll:true});
