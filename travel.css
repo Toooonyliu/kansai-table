@@ -20,11 +20,11 @@ a{color:inherit}
 .icon{width:21px;height:21px;display:block;flex:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .wrap{width:min(100%,1100px);margin-inline:auto;padding-left:max(var(--gutter),env(safe-area-inset-left));padding-right:max(var(--gutter),env(safe-area-inset-right))}
 .topbar{padding-top:env(safe-area-inset-top)}
-.topline{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-top:clamp(21px,3.3vw,36px)}
-.brand{text-align:left}
+.topline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;padding-top:clamp(21px,3.3vw,36px)}
+.brand{grid-column:2;justify-self:center;text-align:center;white-space:nowrap}
 .brand strong{display:block;font-size:clamp(31px,6vw,51px);letter-spacing:-.048em;font-weight:700;line-height:1.04}
 .brand small{display:block;font-size:clamp(11px,1.4vw,14px);color:#484745;margin-top:8px;letter-spacing:.015em}
-.preview{display:flex;align-items:center;border:1px solid #434240;padding:0 14px;border-radius:40px;height:39px;font-size:13px;gap:7px;white-space:nowrap;margin-top:3px}
+.preview{grid-column:3;justify-self:end;display:flex;align-items:center;border:1px solid #434240;padding:0 14px;border-radius:40px;height:39px;font-size:13px;gap:7px;white-space:nowrap;margin-top:3px}
 .preview .icon{width:16px;height:16px}
 main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 /* City and food art uses a 3 × 3 sheet. The four friends share a 2 × 2 sheet. */
@@ -93,15 +93,22 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .map-frame{position:relative;isolation:isolate;overflow:hidden;border:1px solid #e0dedb;border-radius:19px;background:white;padding-bottom:48px}
 .atlas,.map-frame #leaflet-map{position:relative;width:100%;aspect-ratio:1.5;isolation:isolate;overflow:hidden}
 .map-frame #leaflet-map{min-height:300px}
-.painted-map{position:absolute;inset:-1px;background:url("assets/towns.webp") no-repeat;background-size:200% 200%;pointer-events:none}
-.guide-pin{position:absolute;min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;transform:translate(-50%,-50%);font-size:14px;line-height:1.1;white-space:nowrap;font-weight:650}
-.guide-pin>.icon{width:24px;height:29px;fill:var(--tomato);color:var(--tomato);stroke-width:1.5;transition:transform .15s ease;filter:drop-shadow(0 1px 1px #fff)}
+.painted-map{position:absolute;inset:0;width:100%;height:100%;cursor:zoom-in}
+.painted-map img,.art-window img{width:100%;height:auto;display:block}
+.painted-map:focus-visible{outline-offset:-4px}
+.painted-map .icon{position:absolute;bottom:9px;right:9px;background:#fffc;border-radius:50%;width:29px;height:29px;padding:6px;box-shadow:0 1px 4px #14201825}
+.painted-map:hover .icon{background:white;color:var(--blue)}
+.guide-pin{position:absolute;min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;padding-inline:8px 12px;transform:translate(-50%,-50%);font-size:14px;line-height:1.1;white-space:nowrap;font-weight:650;border-radius:24px;isolation:isolate}
+.guide-pin::before{content:"";position:absolute;inset:4px 0;z-index:-1;background:white;box-shadow:0 2px 7px #13231838,0 0 0 1px #22341b1c;border-radius:24px}
+.guide-pin>.icon{width:21px;height:24px;fill:var(--tomato);color:var(--tomato);stroke-width:1.5;transition:transform .15s ease}
 .guide-pin>.icon circle{fill:white;stroke:none}
-.pin-title{display:flex;align-items:center;gap:3px;color:var(--ink);text-shadow:-1px 0 white,0 1px white,1px 0 white,0 -1px white}
+.pin-title{display:flex;align-items:center;gap:3px;color:var(--ink)}
 .pin-title b{display:grid;place-items:center;background:var(--ink);border-radius:50%;font-size:11px;width:18px;height:18px;color:white;text-shadow:none;margin-left:2px}
 .pin-title .icon{width:14px;height:14px}
 .guide-pin:is(:hover,.is-active,:focus-visible)>.icon{transform:translateY(-3px) rotate(-7deg);color:var(--blue);fill:var(--blue)}
 .guide-pin:is(:hover,.is-active,:focus-visible) .pin-title{color:var(--blue)}
+.guide-pin:is(.is-active,:focus-visible)::before{box-shadow:inset 0 0 0 2px var(--blue),0 3px 9px #15285535}
+.guide-pin.is-active .pin-title b{background:var(--blue)}
 .map-caption{position:absolute;bottom:0;left:14px;height:48px;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
 .map-switch{position:absolute;z-index:450;right:8px;bottom:6px;display:flex;align-items:center}
 .map-switch button,.map-back{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;height:36px;padding-inline:15px;border-radius:24px}
@@ -202,6 +209,13 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 /* Detail and import sheets */
 dialog{padding:0;border:1px solid var(--rule);border-radius:22px;color:var(--ink);background:white;width:min(100%,530px);max-width:none;margin:auto;max-height:88dvh;overscroll-behavior:contain}
 dialog::backdrop{background:#1f1f1e80}
+dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21px;max-height:92dvh}
+.sheet .art-view h2{font-size:20px;margin:-42px 44px 18px 0;line-height:30px}
+.art-window{aspect-ratio:1.5;border-radius:12px;overflow:hidden}
+.art-sights{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:14px}
+.art-sights button{min-height:40px;font-size:14px;padding-inline:13px;border-radius:22px;background:#f4f3f1;white-space:nowrap}
+.art-sights button[aria-pressed=true]{color:white;background:var(--ink)}
+@media(prefers-reduced-motion:no-preference){.art-window img{transition:transform .36s ease-out}}
 .sheet{padding:15px 20px calc(24px + env(safe-area-inset-bottom))}
 .sheet-top{display:flex;justify-content:flex-end;margin:0 -5px 5px}
 .sheet .cover{margin:-21px 0 12px}
@@ -253,8 +267,10 @@ dialog::backdrop{background:#1f1f1e80}
   .date{min-width:40px;min-height:48px}
   .date strong{font-size:14px}
   .calendar{padding-block:8px}
-  .guide-pin{font-size:13px;gap:2px}
-  .guide-pin>.icon{width:20px;height:24px}
+  .guide-pin{font-size:13px;gap:2px;padding-inline:6px 9px}
+  .guide-pin::before{inset-block:7px}
+  .guide-pin>.icon{width:17px;height:20px}
+  .art-sights button{font-size:13px;padding-inline:11px}
   .map-frame{border-radius:15px}
   .restaurant-main{display:flex;align-items:center;gap:16px;padding:16px 50px 16px 14px}
   .restaurant-copy h3{font-size:16px}
@@ -263,11 +279,17 @@ dialog::backdrop{background:#1f1f1e80}
   dialog{border-radius:22px 22px 0 0;margin:auto auto 0}
   .sheet{padding-inline:16px}
 }
+@media(max-width:469px){
+  .preview{font-size:12px;justify-content:center;padding-inline:9px;height:35px;margin-top:0}
+  .preview .icon{display:none}
+  .brand strong{font-size:clamp(26px,7.6vw,31px)}
+  .brand small{font-size:clamp(10px,2.68vw,11px)}
+}
 @media(max-width:380px){
   :root{--gutter:13px}
   .brand strong{font-size:27px}
   .brand small{font-size:10px}
-  .preview{padding:0 11px;font-size:12px;gap:5px;height:36px}
+  .preview{padding-inline:7px}
   .dayhead h1{font-size:20px}
   .stop-card{padding:12px}
   .stop-header{gap:10px}
@@ -288,6 +310,8 @@ dialog::backdrop{background:#1f1f1e80}
   .date strong{font-size:13px}
 }
 @media(max-width:359px){
+  .preview{font-size:0;gap:0;width:38px;height:38px;margin-top:1px}
+  .preview .icon{display:block;width:18px;height:18px}
   .calendar{gap:0}
   .date{min-width:36px}
   .dayhead span:last-child{font-size:10px}
