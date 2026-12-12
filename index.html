@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp" as="image">
-<link rel="stylesheet" href="travel.css?v=landmarks1">
+<link rel="stylesheet" href="travel.css?v=dialogues1">
 </head>
 <body>
 <header class="topbar">
@@ -218,19 +218,54 @@ const friends = {
   C: {name:'Tony', cell:2},
   D: {name:'军儿', cell:3}
 };
-// Only those travelling together in a given period have a line.
+// Only include the people travelling together.
 const greetings = {
-  '2026-12-30': {A:'今晚吃点啥？', C:'到大阪啦！'},
-  '2026-12-31': {A:'跨年吃荞麦面？', C:'三、二、一！'},
-  '2027-01-01': {A:'新年第一顿！', B:'甜点我来点。', C:'四个人到齐啦！', D:'去天满宫初诣？'},
-  '2027-01-02': {A:'去海边走走？', B:'港口见！', C:'出发去神户！', D:'留点肚子吃牛排。'},
-  '2027-01-03': {A:'白鹭城，到了！', B:'来张合照吧！', C:'相机带了吗？', D:'晚饭回三宫！'},
-  '2027-01-04': {A:'午饭后去东京！', B:'再来张四人照！', C:'中午一起吃！', D:'下次还一起玩！'},
-  '2027-01-05': {A:'想吃拉面吗？', C:'逛逛东京吧！'},
-  '2027-01-06': {A:'再逛一圈？', C:'东京，下次见！'}
+  '2026-12-30': {
+    A:['今晚吃点啥？','章鱼烧来一盒？','趁热吃！'],
+    C:['到大阪啦！','先放行李吧！','去河边走走？']
+  },
+  '2026-12-31': {
+    A:['跨年吃荞麦面？','加只炸虾吧！','明年见啦！'],
+    C:['三、二、一！','新年快乐！','明天就齐啦！']
+  },
+  '2027-01-01': {
+    A:['新年第一顿！','猪排加饭吗？','我还能再吃！'],
+    B:['甜点我来点！','抹茶还是草莓？','都来一份吧！'],
+    C:['四个人到齐啦！','先来张合照吧！','看镜头，笑一个！'],
+    D:['去天满宫初诣？','一起抽签吧！','祝大家大吉！']
+  },
+  '2027-01-02': {
+    A:['去海边走走？','海风有点大！','帽子抓稳啦！'],
+    B:['港口见！','快看那艘船！','等日落吧！'],
+    C:['出发去神户！','红塔在那边！','夜景真好拍！'],
+    D:['留点肚子吃牛排！','想吃哪一块？','我选西冷！']
+  },
+  '2027-01-03': {
+    A:['白鹭城，到了！','天守阁好高啊！','一共几层呀？'],
+    B:['来张合照吧！','往左边靠一点！','这张发给我！'],
+    C:['相机带了吗？','站到城门前！','倒数三秒哦！'],
+    D:['晚饭回三宫！','爬完饿了吧？','走吧，去吃肉！']
+  },
+  '2027-01-04': {
+    A:['午饭后去东京！','车上吃什么？','买个便当吧！'],
+    B:['再拍张四人照！','照片发群里！','到东京报平安！'],
+    C:['中午一起吃！','吃完赶车啦！','车票带好啦！'],
+    D:['下次还一起玩！','一路顺风啊！','记得发照片！']
+  },
+  '2027-01-05': {
+    A:['想吃拉面吗？','要加个蛋吗？','汤都喝完了！'],
+    C:['逛逛东京吧！','去看东京塔？','趁天还蓝，快拍！']
+  },
+  '2027-01-06': {
+    A:['再逛一圈？','伴手礼买了没？','箱子装不下啦！'],
+    C:['东京，下次见！','再拍最后一张！','下次去哪儿？']
+  }
 };
 const splitDate = '2027-01-04';
-const eveningGreetings = {A:'夜宵吃什么？', C:'到东京啦！'};
+const eveningGreetings = {
+  A:['夜宵吃什么？','去便利店吧！','饭团要哪种？'],
+  C:['到东京啦！','报个平安吧！','夜景真好看！']
+};
 
 // Default to dinner on the evening of Jan 4 in Japan. Both periods can be previewed.
 function initialPeriod(now = Date.now()) {
@@ -252,27 +287,43 @@ function tile(sheet,cell) {
 function portrait(id) {
   return tile('friends',friends[id].cell);
 }
+// Keep each traveller's lines independent across dates and the two Jan 4 stops.
+const turns = new Map();
+const currentLine = lines => lines[turns.get(lines) ?? 0];
+
 function cityScene(day) {
   const region = activeRegion(day);
   const scene = scenes[region];
-  const lines = linesFor(day);
-  const entries = Object.entries(lines);
-  const greeting = '<div class="speech" aria-live="polite"><span>'+scene.name+' / '+scene.english+
-    '</span><strong>'+lines[speaker]+'</strong></div>';
-  const cast = entries.map(([id,line]) => {
+  const entries = Object.entries(linesFor(day));
+  const cast = entries.map(([id,lines]) => {
     const name = friends[id].name;
-    return '<button class="speaker" data-speaker="'+id+'" aria-label="'+name+'，'+line+'" aria-pressed="'+(id===speaker)+'">'+
+    const active = id === speaker;
+    const bubble = active ? '<span class="speech" id="current-speech" aria-live="polite" aria-atomic="true">'+
+      '<span>'+scene.name+' / '+scene.english+'</span><strong>'+escapeHtml(currentLine(lines))+'</strong></span>' : '';
+    return '<button type="button" class="speaker" data-speaker="'+id+'" aria-label="'+name+'" aria-pressed="'+active+'"'+
+      (active ? ' aria-describedby="current-speech"' : '')+'>'+bubble+
       portrait(id)+'<span class="friend-name">'+name+'</span></button>';
   }).join('');
   return '<div class="scene scene-'+region+'" data-size="'+entries.length+'" role="group" aria-label="'+
-    scene.name+'，'+entries.length+' 人同行，点头像看对话">'+greeting+cast+'</div>';
+    scene.name+'，'+entries.length+' 人同行，点头像看对话，再点换一句">'+cast+'</div>';
 }
+
 function say(button) {
-  speaker = button.dataset.speaker;
-  main.querySelector('.speech strong').textContent = linesFor(currentDay())[speaker];
-  for (const person of main.querySelectorAll('[data-speaker]')) {
-    person.setAttribute('aria-pressed', String(person === button));
+  const id = button.dataset.speaker;
+  const lines = linesFor(currentDay())[id];
+  const bubble = main.querySelector('.speech');
+  if (id === speaker) {
+    turns.set(lines, ((turns.get(lines) ?? 0) + 1) % lines.length);
+  } else {
+    const previous = bubble.parentElement;
+    previous.setAttribute('aria-pressed', 'false');
+    previous.removeAttribute('aria-describedby');
+    speaker = id;
+    button.prepend(bubble);
+    button.setAttribute('aria-pressed', 'true');
+    button.setAttribute('aria-describedby', bubble.id);
   }
+  bubble.querySelector('strong').textContent = currentLine(lines);
 }
 function periodPicker() {
   return '<div class="period-picker" role="group" aria-label="1月4日同行时段">' +

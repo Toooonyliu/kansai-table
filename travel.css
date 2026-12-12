@@ -41,8 +41,11 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .friend-name{display:block;font-size:15px;font-weight:500;line-height:1.45;margin-top:14px;color:var(--muted)}
 .speaker[aria-pressed=true] .friend-name{color:var(--ink);font-weight:700}
 .speaker[aria-pressed=true] .art{transform:rotate(var(--tilt,0deg)) scale(1.05)}
-.speech{--color:#292827;display:grid;gap:2px;position:absolute;z-index:1;bottom:calc(100% - var(--headroom) + 17px);inset-inline:0;margin-inline:auto;width:max-content;text-align:center;white-space:nowrap;padding:9px 14px 10px;border-radius:11px;background:var(--color);color:white;line-height:1.35;pointer-events:none}
-.speech::after{content:"";position:absolute;top:calc(100% - 1px);left:calc(50% - 7px);border:7px solid transparent;border-top-color:var(--color)}
+.speech{--color:#292827;display:grid;gap:2px;position:absolute;z-index:1;bottom:calc(100% + 17px);left:50%;--tip:50%;transform:translateX(calc(0px - var(--tip)));width:max-content;max-width:65vw;text-align:center;padding:9px 14px 10px;border-radius:11px;background:var(--color);color:white;line-height:1.35;pointer-events:none}
+/* Move the outer bubbles inward on small screens, keeping the tip above the face. */
+.scene[data-size="4"] .speaker:first-child .speech{--tip:min(50%,10vw)}
+.scene[data-size="4"] .speaker:last-child .speech{--tip:max(50%,100% - 10vw)}
+.speech::after{content:"";position:absolute;top:calc(100% - 1px);left:calc(var(--tip) - 7px);border:7px solid transparent;border-top-color:var(--color)}
 .speech span{font-size:12px;color:#f1f1ef}
 .speech strong{font-size:15px;font-weight:500}
 @media(hover:hover){
@@ -51,7 +54,7 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 }
 @media(prefers-reduced-motion:no-preference){
   .speech{animation:speak .2s ease-out}
-  @keyframes speak{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes speak{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
 }
 @media(prefers-reduced-motion:reduce){.speaker .art{transition:none}}
 /* Dates and the selected day's heading */
