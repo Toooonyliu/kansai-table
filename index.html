@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp" as="image">
-<link rel="stylesheet" href="travel.css?v=tokyo4">
+<link rel="stylesheet" href="travel.css?v=landmarks1">
 </head>
 <body>
 <header class="topbar">
@@ -185,9 +185,9 @@ function showToast(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 2000);
 }
 
-function heading(title, subtitle) {
+function heading(title, subtitle, region) {
   return '<header class="page-head"><div><h1 tabindex="-1">' + title + '</h1><p>' + subtitle + '</p></div>' +
-    portrait(speaker)+'</header>';
+    (cityIcon(region) || portrait(speaker))+'</header>';
 }
 
 const platforms = {shibaken:'Tabelog', tables:'Retty', setsugetsuka:'TableCheck', ishida:'Tabelog'};
@@ -196,11 +196,20 @@ const currentDay = () => days.find(day => day.id === selectedDay);
 const dayFor = place => days.find(day => day.places.includes(place.id));
 const motion = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth';
 const scenes = {
-  osaka: {name:'大阪', english:'Osaka', landmark:0},
-  kobe: {name:'神户', english:'Kobe', landmark:1},
-  himeji: {name:'姬路', english:'Himeji', landmark:2},
-  tokyo: {name:'东京', english:'Tokyo', landmark:null}
+  osaka: {name:'大阪', english:'Osaka', landmark:'道顿堀螃蟹', column:0},
+  kobe: {name:'神户', english:'Kobe', landmark:'神户港塔', column:1},
+  himeji: {name:'姬路', english:'Himeji', landmark:'姬路城', column:2},
+  tokyo: {name:'东京', english:'Tokyo', landmark:'东京塔', image:'assets/tokyo-tower.webp'}
 };
+
+function cityIcon(region) {
+  const scene = scenes[region];
+  if (!scene) return '';
+  const label = scene.name + ' · ' + scene.landmark;
+  if (scene.image) return '<img class="art city-mark" width="64" height="64" src="'+scene.image+'" alt="'+label+'">';
+  return '<span class="art city-mark spots" role="img" aria-label="'+label+
+    '" style="background-position:'+scene.column*50+'% 0%"></span>';
+}
 
 // Positions in the two-by-two portrait sheet, in reading order.
 const friends = {
@@ -270,16 +279,11 @@ function periodPicker() {
     '<button data-period="lunch" aria-pressed="'+(period==='lunch')+'">'+icon('sun')+'午餐 · 4 人</button>' +
     '<button data-period="evening" aria-pressed="'+(period==='evening')+'">'+icon('moon')+'晚上 · 2 人</button></div>';
 }
-function freeDay(day,scene) {
-  if (scene === scenes.tokyo) return cityPrint('tokyo',day);
-  let title = day.theme;
-  let note = '当天暂无已记录的预约。';
-  if (day.id === splitDate) {
-    title = '神户的午餐';
-    note = '四人一起吃午餐，之后大海和 Tony 前往东京。';
-  }
-  return '<div class="card free-day" aria-live="polite">' + tile('spots',scene.landmark) +
-    '<div><strong>' + title + '</strong><p>' + note + '</p></div></div>';
+function freeDay(day,region,hasTickets) {
+  if (region === 'tokyo') return cityPrint(region,day);
+  if (day.id === splitDate) return '<div class="card free-day" aria-live="polite">' +
+    '<strong>神户的午餐</strong><p>四人一起吃午餐，之后大海和 Tony 前往东京。</p></div>';
+  return hasTickets ? '' : '<p class="card empty">当天暂无已记录的预约。</p>';
 }
 
 function cityPrint(region,day) {
@@ -291,7 +295,6 @@ function cityPrint(region,day) {
 function itinerary() {
   const day = currentDay();
   const region = activeRegion(day);
-  const scene = scenes[region];
   const dayButtons = days.map(item =>
     '<button class="date" data-day="' + item.id + '" aria-pressed="' +
     (item.id === selectedDay) + '" aria-label="' + longDate(item.id) + ' 周' + item.weekday + ' ' + item.city +
@@ -300,14 +303,13 @@ function itinerary() {
   const places = day.places.map(id => placesById.get(id));
   const exploreButton = region !== 'tokyo' ? '<button class="action explore-link" data-guide-food="' + region +
     '">' + icon('compass') + '探索餐厅</button>' : '';
-  const cityArt = places.length ? tile('spots',scene.landmark) : '';
   const tickets = globalThis.sharedBook?.cards(day.id,day.id === splitDate ? period : '') || '';
   return cityScene(day) +
     '<section class="itinerary" aria-label="按日期查看行程">' +
-    '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityArt +
+    '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityIcon(region) +
     '<h1 tabindex="-1">'+ day.theme + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
     (day.id === splitDate ? periodPicker() : '') +
-    (places.length ? mapDeck(places,tickets) : freeDay(day,scene)+tickets) + '<div class="route-links">' +
+    (places.length ? mapDeck(places,tickets) : freeDay(day,region,!!tickets)+tickets) + '<div class="route-links">' +
     '<button class="action primary" data-book="add">' + icon('ticket') + '添加预约</button>' +
     (region === 'tokyo' ? outLink('https://www.google.com/maps/search/?api=1&query=Tokyo%2CJapan','Google Maps','map') : '<button class="action" data-page="map">' + icon('map') +
       (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '</div></section>';
@@ -569,6 +571,8 @@ function restaurantCard(r) {
 }
 
 function renderExploreList() {
+  const art = main.querySelector('.page-head .art');
+  if (art) art.outerHTML = cityIcon(explore.region) || portrait(speaker);
   const search = explore.query.trim().toLocaleLowerCase();
   const matches = restaurants.filter(r =>
     (explore.region === 'all' || r.region === explore.region) &&
@@ -650,7 +654,10 @@ function mapPage() {
   const tickets = globalThis.sharedBook?.cards(mapDay,split ? period : '',mapRegion) || '';
   const map = places.length ? mapDeck(places,tickets) :
     (scenes[region] ? cityPrint(region,null) : '') + tickets;
-  return heading('地图','按日期或城市查看地点。') +
+  const cities = new Set(places.map(place=>place.region));
+  const mapCity = cities.size === 1 ? places[0].region : !cities.size ? region :
+    mapStyle === 'guide' && cities.has(zoomRegion) ? zoomRegion : '';
+  return heading('地图','按日期或城市查看地点。',mapCity) +
     '<div class="filters map-filters"><select class="field" id="map-region" aria-label="地图城市">' +
     selectOptions(cityOptions, mapRegion) + '</select><select class="field" id="map-day" aria-label="地图日期">' +
     selectOptions([['all','所有日期'], ...days.map(day => [day.id, shortDate(day.id) + ' · ' + day.city])], mapDay) +

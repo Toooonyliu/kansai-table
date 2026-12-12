@@ -69,14 +69,13 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .dayhead h1{font-size:clamp(22px,3.5vw,30px);font-weight:700;line-height:1.2;letter-spacing:-.04em}
 .dayhead span:last-child,.section-head span{font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}
 .dayhead .art{width:clamp(46px,6vw,63px)}
+.city-mark{height:auto;object-fit:contain}
 .period-picker{display:flex;gap:4px;max-width:350px;padding:4px;background:#f4f3f1;border-radius:28px;margin:0 0 15px}
 .period-picker button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;flex:1;border-radius:24px;font-size:14px}
 .period-picker .icon{width:17px;height:17px}
 .period-picker button[aria-pressed=true]{color:white;background:var(--ink);font-weight:600}
 .route-links,.sheet-actions,.filters,.booking-actions,.booking-more{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 .route-links{margin-top:20px}
-.free-day{display:flex;align-items:center;gap:23px}
-.free-day .art{width:clamp(84px,19vw,150px)}
 .free-day strong{font-size:18px}
 .free-day p{font-size:13px;line-height:1.55;color:var(--muted);margin-top:4px}
 .action,.pill,.close,.heart{display:inline-flex;align-items:center;justify-content:center;min-height:42px;gap:6px;padding:8px 15px;border:1px solid #464543;background:white;border-radius:40px;font-size:13px;line-height:1.25;font-weight:500;text-decoration:none}
@@ -168,6 +167,7 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .page-head h1{font-size:clamp(26px,4vw,36px);line-height:1.15;letter-spacing:-.045em}
 .page-head p{color:var(--muted);font-size:13px;line-height:1.6;margin-top:7px}
 .page-head .art{width:clamp(74px,15vw,118px);margin-right:3%;transform:rotate(6deg)}
+.page-head .city-mark{transform:none}
 .section{margin-top:24px}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .section-head h2{font-size:20px;letter-spacing:-.02em}
