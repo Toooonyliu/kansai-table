@@ -3,159 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fcfaf7">
+<meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <title>关西食旅 · Kansai Table</title>
-<style>
-:root{color-scheme:light;--paper:#fcfaf7;--white:#fff;--ink:#25201e;--muted:#6d605a;--rule:#eae4dc;--red:#a6322a;--red-soft:#f8e8e3;--green:#27634e;--green-soft:#e6efe8;--amber:#804712;--amber-soft:#faf0df;--nav:calc(67px + env(safe-area-inset-bottom));font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper);font-synthesis:none}
-*{box-sizing:border-box}
-body{margin:0;min-width:0}
-button,input,select{font:inherit;color:inherit}
-button,a{-webkit-tap-highlight-color:transparent}
-button{cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:4px}
-button:disabled{cursor:default;opacity:.45}
-a{color:inherit}
-img{display:block;max-width:100%}
-[hidden]{display:none!important}
-h1,h2,h3,p,figure{margin:0}
-.icon{width:21px;height:21px;display:block;flex:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.wrap{width:min(100%,1040px);margin-inline:auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
-.topbar{padding-top:env(safe-area-inset-top);background:var(--paper)}
-.topline{height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left}
-.logo{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:white}
-.logo .icon{width:21px;height:21px}
-.brand strong{display:block;font-size:16px;letter-spacing:.045em;line-height:1.2}
-.brand small{display:block;font-size:8px;font-weight:750;letter-spacing:.17em;margin-top:4px;color:var(--muted)}
-.preview{border:1px solid var(--rule);min-height:32px;border-radius:999px;padding:5px 11px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
-main{min-height:75dvh;padding-bottom:calc(var(--nav) + 28px)}
-.hero{position:relative;isolation:isolate;background:#382d2d;color:#fff;border-radius:22px;overflow:hidden;height:clamp(182px,52vw,300px)}
-.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#210f0c77,transparent 83%),linear-gradient(0deg,#150e0df2,transparent 75%);z-index:-1}
-.hero-content{height:100%;padding:19px 20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}
-.hero-dates{border:1px solid #ffffff73;border-radius:999px;padding:6px 10px;background:#241919aa;font-size:10px;letter-spacing:.1em;font-weight:650}
-.hero h1{font-family:"Songti SC","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;font-size:clamp(38px,10vw,69px);font-weight:800;line-height:1.09;letter-spacing:.04em;margin-bottom:7px}
-.hero-route{font-size:12px;font-weight:650;letter-spacing:.13em;color:#fff4ee}
-.section{margin-top:24px}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
-.section-head h2{font-size:21px;letter-spacing:-.025em}
-.section-head span{font-size:11px;color:var(--muted);white-space:nowrap}
-.calendar{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:3px 3px 5px;margin:-3px -3px -5px;overscroll-behavior-inline:contain}
-.calendar::-webkit-scrollbar{display:none}
-.date{flex:1 0 48px;min-width:48px;min-height:65px;border:1px solid var(--rule);border-radius:14px;background:var(--white);padding:6px 3px 5px;display:grid;justify-items:center;align-content:center;gap:2px}
-.date strong{font-size:15px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.date small{font-size:10px;color:var(--muted)}
-.date i{width:4px;height:4px;border-radius:50%;background:var(--red);margin-top:2px}
-.date:not(.has-route) i{visibility:hidden}
-.date[aria-pressed=true]{background:var(--red);border-color:var(--red);color:white}
-.date[aria-pressed=true] small{color:#fff0e9}
-.date[aria-pressed=true] i{background:#fff}
-.dayhead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:21px 0 10px}
-.dayhead h2{font-size:24px;letter-spacing:-.035em}
-.dayhead .meta{display:flex;align-items:center;gap:7px;white-space:nowrap}
-.city{display:inline-flex;align-items:center;gap:5px;font-size:11px;border-radius:999px;padding:5px 8px;line-height:1.2;font-weight:650}
-.city{background:var(--red-soft);color:var(--red)}
-.city.kobe{background:#e4eeed;color:#28595d}
-.city.himeji{background:#f0ebdb;color:#69532a}
-.city.tokyo{background:#efebf3;color:#5f4576}
-.daynote{color:var(--muted);font-size:13px;line-height:1.6;margin:-3px 0 12px}
-.footer-note{font-size:11px;line-height:1.6;color:var(--muted);margin-top:25px}
-.footer-note summary{cursor:pointer}
-.footer-note p{margin:6px 0}
-.bottom{position:fixed;inset:auto 0 0;z-index:500;background:#fcfaf7fa;border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
-.bottom .wrap{padding-inline:max(9px,env(safe-area-inset-left),env(safe-area-inset-right));max-width:620px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.nav-btn{height:66px;padding:7px 2px 6px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;font-weight:650;color:var(--muted)}
-.nav-btn .nav-icon{width:42px;height:28px;display:grid;place-items:center;border-radius:999px}
-.nav-btn .icon{width:19px;height:19px}
-.nav-btn[aria-current=page]{color:var(--red)}
-.nav-btn[aria-current=page] .nav-icon{background:var(--red-soft)}
-.page-head{margin:10px 0 19px}
-.page-head h1{font-size:34px;line-height:1.15;letter-spacing:-.045em}
-.page-head p{color:var(--muted);font-size:13px;line-height:1.6;margin-top:7px}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.field{height:44px;border:1px solid var(--rule);border-radius:12px;background:var(--white);padding:0 10px;font-size:14px;min-width:0}
-.search{width:100%;margin-bottom:9px;padding-inline:36px 12px;font-size:16px}
-.searchbox{position:relative}
-.searchbox .icon{position:absolute;left:10px;top:12px;pointer-events:none;color:var(--muted)}
-.pill,.action{border:1px solid var(--rule);border-radius:12px;background:var(--white);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 11px;min-height:44px;text-decoration:none;font-size:13px;font-weight:650;text-align:center}
-.pill[aria-pressed=true]{color:var(--red);background:var(--red-soft);border-color:#edd3cd}
-.action.primary{background:var(--red);color:white;border-color:var(--red)}
-.action .icon,.pill .icon{width:16px;height:16px}
-.explore-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
-.restaurant{border:1px solid var(--rule);border-radius:17px;overflow:hidden;background:var(--white);position:relative}
-.restaurant-main{width:100%;border:0;padding:0;text-align:left;background:transparent;display:block}
-.cover{height:155px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:#f3e7dc;color:#75452d;overflow:hidden}
-.cover.cafe{background:#edece0;color:#5e6044}.cover.beef{background:#f2e5e3;color:#854e4b}
-.cover .icon{width:35px;height:35px;stroke-width:1.25}
-.cover small{font-size:10px}
-.restaurant-copy{padding:12px 14px 13px}
-.restaurant-copy h3{font-size:18px;margin-top:7px}
-.restaurant-copy p{font-size:12px;color:var(--muted);margin-top:4px}
-.heart{position:absolute;right:9px;top:9px;width:44px;height:44px;border-radius:50%;background:#fffffff4;border:1px solid var(--rule);display:grid;place-items:center}
-.heart[aria-pressed=true],.action[aria-pressed=true]{color:var(--red)}
-.heart[aria-pressed=true] .icon,.action[aria-pressed=true] .icon{fill:currentColor}
-.card{border:1px solid var(--rule);border-radius:15px;padding:15px;background:var(--white)}
-.card+.card{margin-top:9px}
-.empty{font-size:14px;color:var(--muted);padding:21px 12px;text-align:center}
-dialog{padding:0;border:1px solid var(--rule);border-radius:22px 22px 0 0;color:var(--ink);background:var(--paper);width:min(100%,540px);max-width:none;margin:auto auto 0;max-height:88dvh;overscroll-behavior:contain}
-dialog::backdrop{background:#21171183}
-.sheet{padding:14px 17px calc(23px + env(safe-area-inset-bottom))}
-.sheet-top{display:flex;justify-content:flex-end;margin:-3px 0 5px}
-.close{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;background:var(--white)}
-.sheet .cover{border-radius:14px;height:135px;margin-bottom:14px}
-.sheet h2{font-size:24px;margin:8px 0 4px;line-height:1.2}
-.sheet p{font-size:13px;color:var(--muted);line-height:1.55}
-.sheet dl{margin:13px 0}
-.sheet dl div{display:grid;grid-template-columns:64px 1fr;gap:7px;padding:8px 0;border-top:1px solid var(--rule);font-size:13px;line-height:1.5}
-.sheet dt{color:var(--muted)}
-.sheet dd{margin:0;overflow-wrap:anywhere}
-.sheet-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-#toast{position:fixed;z-index:600;inset:auto auto calc(var(--nav) + 9px) 50%;transform:translateX(-50%);border-radius:12px;background:#28221f;color:white;padding:9px 13px;max-width:87vw;width:max-content;font-size:12px}
-@media(min-width:700px){
- .topline{height:76px}
- .hero-content{padding:26px 30px}
- .hero-dates{font-size:12px}.hero-route{font-size:14px}
- .explore-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .cover{height:190px}
- dialog{border-radius:22px;margin:auto}
-
-}
-@media(max-width:350px){.wrap{padding-inline:12px}.dayhead h2{font-size:22px}}
-.city.pending{background:#eeeae5;color:var(--muted)}
-.collection-form{display:grid;gap:9px}
-.collection-form label{display:grid;gap:5px;font-size:13px;font-weight:650}
-.collection-form .field{width:100%;font-size:16px}
-.collection-row{display:flex;align-items:center;gap:10px}
-.collection-row>a{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none}
-.collection-row strong{display:block;font-size:14px;overflow-wrap:anywhere}
-.collection-row small{color:var(--muted);font-size:12px}
-.collection-row .action{flex:none}
-.collection-form-note{color:var(--muted);font-size:12px;line-height:1.5}
-.list-places{border-top:1px solid var(--rule);margin-top:8px;padding-top:7px}
-.list-places summary{cursor:pointer;min-height:36px;display:list-item;padding-block:7px;font-size:13px;font-weight:650}
-.list-places ul{list-style:none;padding:0;margin:0}
-.list-places li+li{border-top:1px solid var(--rule)}
-.list-places a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding-block:6px;text-decoration:none;font-size:13px;overflow-wrap:anywhere}
-.list-places a small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
-.list-places .icon{width:15px;height:15px;color:var(--red)}
-</style>
-<link rel="stylesheet" href="travel.css?v=fde3ac92">
+<link rel="preload" href="assets/locals.webp" as="image">
+<link rel="stylesheet" href="travel.css?v=paper1">
 </head>
 <body>
 <header class="topbar">
-  <div class="wrap topline"><button class="brand" type="button" data-page="itinerary" aria-label="关西食旅首页"><span class="logo" id="logo"></span><span><strong>关西食旅</strong><small>KANSAI TABLE</small></span></button><button class="preview" id="privacy" data-privacy type="button">我的预约</button></div>
+  <div class="wrap topline">
+    <button class="brand" type="button" data-page="itinerary" aria-label="关西食旅首页">
+      <strong>Kansai Table</strong>
+      <small>关西食旅 &nbsp; 2026.12.30 — 2027.01.06</small>
+    </button>
+    <button class="preview" id="privacy" data-privacy type="button">我的预约</button>
+  </div>
 </header>
 <main class="wrap" id="main"></main>
 <nav class="bottom" aria-label="主导航"><div class="wrap" id="nav"></div></nav>
 <dialog id="detail" aria-labelledby="detail-title"><div class="sheet"><form method="dialog" class="sheet-top"><button class="close" aria-label="关闭详情"></button></form><div id="detail-content"></div></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="atlas.js?v=fde3ac92"></script>
+<script src="atlas.js?v=paper1"></script>
 <script>
 'use strict';
 
 const icons = {
-  logo:'<path d="m5 19 10-13m-5 14 8-15M5 7h.01M8 4h.01M3 11h.01"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2m-8 3h2"/>',
   compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
   map:'<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -292,8 +164,7 @@ function longDate(id) {
 }
 
 function photo(r, type) {
-  return '<div class="' + type + ' ' + r.kind + '">' +
-    icon(r.kind === 'cafe' ? 'cup' : 'bowl') + '<small>料理类别插图</small></div>';
+  return '<div class="' + type + '">' + tile('spots',dishTiles[r.id]) + '</div>';
 }
 
 function placeUrl(place) {
@@ -314,71 +185,87 @@ function showToast(message) {
 }
 
 function heading(title, subtitle) {
-  return '<header class="page-head"><h1 tabindex="-1">' + title + '</h1><p>' + subtitle + '</p></header>';
+  const face = {explore:2,collection:5,map:6}[page];
+  return '<header class="page-head"><div><h1 tabindex="-1">' + title + '</h1><p>' + subtitle + '</p></div>' +
+    tile('locals',face)+'</header>';
 }
 
-const scenes = {
-  osaka: {name:'大阪', latin:'OSAKA', alt:'大阪道顿堀河畔夜景', file:'Dōtonbori_at_night,_Osaka_(19551420339).jpg', author:'Kristoffer Trolle', licence:'by/2.0'},
-  kobe: {name:'神户', latin:'KOBE', alt:'神户港塔与美利坚公园夜景', file:'Meriken_Park_at_night.jpg', path:'c/ca', author:'Kakidai', licence:'by-sa/4.0'},
-  himeji: {name:'姬路', latin:'HIMEJI', alt:'姬路城白色天守阁', file:'Main_castle_of_Himeji_during_a_sunny_day_of_summer,_Himeji,_Japan.jpg', path:'d/d5', author:'WorldContributor', licence:'by-sa/4.0'},
-  pending: {name:'关西', latin:'KANSAI'}
-};
 const platforms = {shibaken:'Tabelog', tables:'Retty', setsugetsuka:'TableCheck', ishida:'Tabelog'};
 const placesById = new Map([...restaurants, ...landmarks].map(place => [place.id,place]));
 const currentDay = () => days.find(day => day.id === selectedDay);
 const dayFor = place => days.find(day => day.places.includes(place.id));
 const motion = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth';
-function setupHero() {
-  const scene = scenes[currentDay().region];
-  const img = document.getElementById('scene');
-  if (!img) return;
-  const photo = scene.path + '/' + scene.file;
-  const preview = 'thumb/' + photo + '/1280px-' + scene.file;
-  const sources = scene.path ? [
-    'https://upload.wikimedia.org/wikipedia/commons/' + preview,
-    'https://thumb.wikimedia.org/wikipedia/commons/' + preview,
-    'https://upload.wikimedia.org/wikipedia/commons/' + photo
-  ] : ['assets/osaka.jpg'];
-  img.onload = () => img.classList.add('ready');
-  img.onerror = () => {
-    if (img.isConnected && sources.length) img.src = sources.shift();
-    else img.remove();
-  };
-  img.src = sources.shift();
+const scenes = {
+  osaka: {name:'大阪', english:'Osaka', cast:[5,0,1,2,6], landmark:0},
+  kobe: {name:'神户', english:'Kobe', cast:[2,3,4,5,7], landmark:1},
+  himeji: {name:'姬路', english:'Himeji', cast:[0,6,7,8,3], landmark:2},
+  pending: {name:'关西', english:'Kansai', cast:[8,1,5,7,4], landmark:null}
+};
+// Five speakers on wide screens, three on a phone. The middle one greets you.
+const remarks = [
+  ['刚到大阪？','先放下行李吧。','欢迎来大阪！','今晚想吃什么？','去道顿堀走走？'],
+  ['最后一天啦！','跨年吃荞麦面？','大阪，明年见！','倒数准备好了吗？','新年快乐！'],
+  ['新年第一餐！','先去吃炸猪排？','新年快乐！','甜点留给我。','去天满宫初诣吧。'],
+  ['大阪，再见！','准备好胃口。','神户见！','今晚吃铁板烧。','去港边吹吹风？'],
+  ['相机带了吗？','去看白鹭城！','姬路一日游！','书写山也不错。','晚饭回三宫。'],
+  ['早安，神户。','再逛一会儿？','午饭后回大阪！','咖啡来一杯？','别落下行李。'],
+  ['睡个懒觉？','想去哪里？','今天自由发挥。','随便逛逛吧。','路上见！'],
+  ['再来一杯？','行李收好了吗？','下次再来！','还想买点什么？','一路顺风。']
+];
+const dishTiles = {shibaken:3,tables:4,setsugetsuka:5,ishida:6,tenmangu:7,castle:2,engyoji:8};
+let speaker = 2;
+function tile(sheet,cell) {
+  return '<span aria-hidden="true" class="art '+sheet+'" style="background-position:' +
+    (cell%3)*50+'% '+Math.floor(cell/3)*50+'%"></span>';
+}
+function cityScene(day) {
+  const scene = scenes[day.region];
+  const lines = remarks[days.indexOf(day)];
+  const cast = scene.cast.map((face,i) => {
+    const greeting = '<span class="speech"><span>'+scene.name+' / '+scene.english+'</span><strong>'+lines[i]+'</strong></span>';
+    return '<button class="speaker" data-speaker="'+i+'" aria-label="'+scene.name+'，'+lines[i]+'" aria-pressed="'+(i===speaker)+'">'+
+      greeting+tile('locals',face)+'</button>';
+  }).join('');
+  return '<div class="scene scene-'+day.region+'" role="group" aria-label="'+scene.name+'，点人物看旅行提示">'+cast+'</div>';
+}
+// Keep the bubble visible when a wide layout narrows to three portraits.
+globalThis.matchMedia?.('(max-width: 759px)').addEventListener?.('change', event => {
+  if (event.matches && (speaker === 0 || speaker === 4)) {
+    speaker = 2;
+    const middle = main.querySelector('[data-speaker="2"]');
+    if (middle) say(middle);
+  }
+});
+function say(button) {
+  speaker = Number(button.dataset.speaker);
+  for (const person of main.querySelectorAll('[data-speaker]')) {
+    person.setAttribute('aria-pressed', String(person === button));
+  }
 }
 
 function itinerary() {
   const day = currentDay();
   const scene = scenes[day.region];
   const dayButtons = days.map(item =>
-    '<button class="date ' + (item.region !== 'pending' ? 'has-route' : '') + '" data-day="' + item.id + '" aria-pressed="' +
+    '<button class="date" data-day="' + item.id + '" aria-pressed="' +
     (item.id === selectedDay) + '" aria-label="' + longDate(item.id) + ' 周' + item.weekday + ' ' + item.city +
-    '"><small>周' + item.weekday + '</small><strong>' + shortDate(item.id) + '</strong><i></i></button>'
+    '"><small>周' + item.weekday + '</small><strong>' + shortDate(item.id) + '</strong></button>'
   ).join('');
-  const hero = '<figure class="hero scene-' + day.region + '">' +
-    (scene.file ? '<img id="scene" alt="' + scene.alt + '" fetchpriority="high">' : '') +
-    '<div class="hero-content"><span class="hero-dates">2026.12.30 — 2027.01.06</span>' +
-    '<figcaption><p class="hero-place">' + scene.latin + ' &nbsp; / &nbsp; ' + scene.name + '</p>' +
-    '<h1 tabindex="-1">跨年食旅</h1></figcaption></div></figure>';
-  const credit = scene.file ? '<details class="footer-note"><summary>封面照片来源</summary><p>' + scene.alt + ' · ' + scene.author +
-    ' · <a href="https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(scene.file) +
-    '" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/' +
-    scene.licence + '/" target="_blank" rel="noopener noreferrer">CC ' + scene.licence.replace('/',' ').toUpperCase() +
-    '</a>，显示时裁切。</p></details>' : '';
   const places = day.places.map(id => placesById.get(id));
   const emptyDay = day.region === 'pending' ? '<p class="card empty">这一天的路线待确认。</p>' :
-    '<div class="card free-day"><span class="route-icon">' + icon('compass') + '</span><div><strong>' + day.theme +
+    '<div class="card free-day">' + tile('spots',scene.landmark) + '<div><strong>' + day.theme +
     '</strong><p>' + (day.id === '2027-01-04' ? '上午和午餐留在神户，午餐后返回大阪。' : '当天暂无已记录的预约。') +
     '</p></div></div>';
   const exploreButton = day.region !== 'pending' ? '<button class="action explore-link" data-guide-food="' + day.region +
     '">' + icon('compass') + '探索餐厅</button>' : '';
-  return hero +
-    '<section class="section" aria-label="按日期查看行程"><div class="section-head"><h2>每日行程</h2><span>日本当地时间</span></div>' +
-    '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead"><h2>' + longDate(day.id) + '</h2>' +
-    cityChip(day.theme,day.region) + '</div>' + (places.length ? mapDeck(places) : emptyDay) +
-    '<div class="route-links">' +
+  const cityArt = places.length ? tile('spots',scene.landmark) : '';
+  return cityScene(day) +
+    '<section class="itinerary" aria-label="按日期查看行程">' +
+    '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityArt +
+    '<h1 tabindex="-1">'+ day.theme + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
+    (places.length ? mapDeck(places) : emptyDay) + '<div class="route-links">' +
     (day.region === 'pending' ? '' : '<button class="action" data-page="map">' + icon('map') +
-      (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '</div></section>' + credit;
+      (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '</div></section>';
 }
 
 // This public guide has no bundled booking references or order URLs.
@@ -446,7 +333,7 @@ function sheetContent(html) {
 
 function showPrivacy() {
   if (!bookings) {
-    sheetContent('<h2 id="detail-title">导入预约</h2><p>选择私人预约文件，即可在行程中查看时间、人数、预约码和订单链接。</p>' +
+    sheetContent(tile('locals',1)+'<h2 id="detail-title">导入预约</h2><p>选择私人预约文件，即可在行程中查看时间、人数、预约码和订单链接。</p>' +
       '<form id="import-orders" class="collection-form private-form"><label>预约文件<input class="field" type="file" name="orders" required accept=".json,application/json"></label>' +
       '<label class="remember"><input type="checkbox" name="remember">在此浏览器记住预约</label>' +
       '<p>文件只在本机读取。仅在个人设备上勾选，其他使用此浏览器的人也能查看。可在「我的预约」中清除记录。</p>' +
@@ -637,12 +524,13 @@ function mapPage() {
 
 function stopCard(place, index) {
   const r = place.kind;
-  const badge = index === undefined ? '' : '<button class="number ' + (r ? '' : 'landmark') +
-    '" data-map-point="' + place.id + '" aria-label="在地图上定位' + place.name + '">' + (index+1) + '</button>';
+  const badge = index === undefined ? tile('spots',dishTiles[place.id]) : '<button class="number ' + (r ? '' : 'landmark') +
+    '" data-map-point="' + place.id + '" aria-label="在地图上定位' + place.name + '">' + tile('spots',dishTiles[place.id]) + '<span>' + (index+1) + '</span></button>';
   const title = r ? '<button class="stop-title" data-detail="' + place.id + '">' + place.name + icon('next') + '</button>' :
     '<strong class="stop-title">' + place.name + '</strong>';
-  const caption = r ? place.city + ' · ' + place.area + ' · ' + platforms[place.id] :
-    place.city + ' · ' + (place.id === 'engyoji' ? '可选景点' : '景点');
+  const district = districts[areaOf[place.id]].name;
+  const caption = r ? place.city+' · '+district+' · '+platforms[place.id] :
+    place.city+' · '+district+' · '+(place.id === 'engyoji' ? '可选景点' : '景点');
   const locate = index === undefined ? '' : '<button class="minor" data-map-point="' + place.id + '">定位</button>';
   const link = r ? bookingDetails(place) : '<div class="landmark-actions">' + outLink(placeUrl(place),'Google Maps','map') + '</div>';
   return '<article class="stop-card" tabindex="-1"' + (index === undefined ? '' : ' id="card-' + place.id + '"') + '>' +
@@ -655,23 +543,29 @@ function mapDeck(places) {
   const notice = conflict ? '<p class="overlap">' + icon('alert') + '两笔午餐时间重叠，均已保留。</p>' : '';
   const controls = '<div class="map-switch" role="group" aria-label="地图样式">' +
     ['guide','street'].map((mode,i)=>'<button data-map-style="'+mode+'" aria-pressed="'+(mapStyle===mode)+'">'+
-      (i ? '街道' : '简图')+'</button>').join('') + '</div>';
+      (i ? '街道' : '插画')+'</button>').join('') + '</div>';
   const content = mapStyle === 'guide' ? atlas(places,zoomRegion) :
     '<div id="leaflet-map" role="region" aria-label="街道地图"></div><p class="map-message" id="map-message">街道地图加载中…</p>';
   return '<div class="travel-layout"><div class="map-panel"><div class="map-frame" id="route-map">' + content + controls +
     '</div></div><div class="ticket-list">' + notice + places.map(stopCard).join('') + '</div></div>';
 }
 
-function highlightPoint(id, move=true) {
+function highlightPoint(id, move=true, group=false) {
   const place = placesById.get(id);
   if (!place) return;
-  if (move && mapStyle === 'guide' && !document.querySelector('[data-pin="' + id + '"]')) {
+  const area = areaOf[id];
+  const selector = '[data-area="' + area + '"]';
+  if (move && mapStyle === 'guide' && !main.querySelector(selector)) {
     zoomRegion = place.region;
     render();
   }
   document.querySelectorAll('.stop-card.is-active,.guide-pin.is-active').forEach(el=>el.classList.remove('is-active'));
-  document.getElementById('card-' + id)?.classList.add('is-active');
-  document.querySelector('[data-pin="' + id + '"]')?.classList.add('is-active');
+  for (const item of placesById.values()) {
+    if (item.id === id || (group && areaOf[item.id] === area)) {
+      document.getElementById('card-' + item.id)?.classList.add('is-active');
+    }
+  }
+  main.querySelector(selector)?.classList.add('is-active');
   if (!move) return;
   if (mapStyle === 'street' && !focusMarker(id)) mapFocus = id;
   document.getElementById('route-map')?.scrollIntoView({block:'nearest',behavior:motion()});
@@ -734,7 +628,7 @@ async function setupMap() {
       minZoom:5,maxZoom:18,
       attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>'
     }).on('tileload',()=>{ hasTile = true; message.hidden = true; })
-      .on('tileerror',()=>{ if (!hasTile) message.textContent = '街道图暂不可用，可切回简图或打开 Google Maps'; }).addTo(map);
+      .on('tileerror',()=>{ if (!hasTile) message.textContent = '街道图暂不可用，可切回插画或打开 Google Maps'; }).addTo(map);
 
     places.forEach((place,i)=>{
       const pin = L.divIcon({className:'street-pin',iconSize:[32,32],iconAnchor:[16,32],popupAnchor:[0,-31],
@@ -749,7 +643,7 @@ async function setupMap() {
     focusMarker(mapFocus);
     mapFocus = '';
   } catch {
-    if (element.isConnected) message.textContent = '街道图暂不可用，可切回简图或打开 Google Maps';
+    if (element.isConnected) message.textContent = '街道图暂不可用，可切回插画或打开 Google Maps';
   }
 }
 
@@ -795,7 +689,6 @@ function render() {
   document.getElementById('privacy').innerHTML = icon(bookings ? 'ticket' : 'lock') + (bookings ? '我的预约' : '导入预约');
   main.innerHTML = renderers[page]();
   if (page === 'explore') renderExploreList();
-  if (page === 'itinerary') setupHero();
   if (document.querySelector('#leaflet-map')) setupMap();
 }
 
@@ -809,7 +702,6 @@ function goTo(next, focus = true) {
   }
 }
 
-document.querySelector('#logo').innerHTML = icon('logo');
 dialog.querySelector('.close').innerHTML = icon('close');
 nav.innerHTML = pages.map(([id, label, symbol]) =>
   '<button class="nav-btn" data-page="' + id + '"><span class="nav-icon">' + icon(symbol) + '</span>' + label + '</button>'
@@ -819,13 +711,15 @@ document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
+  if (data.speaker !== undefined) say(button);
   if (data.page) {
     if (data.page === 'map' && page === 'itinerary') {
+      mapStyle = 'guide';
       const day = currentDay();
       mapDay = day.places.length ? selectedDay : 'all';
       mapRegion = day.places.length || day.region === 'pending' ? 'all' : day.region;
     }
-    zoomRegion = '';
+    zoomRegion = data.page === 'map' && mapDay !== 'all' ? currentDay().region : '';
     goTo(data.page);
   }
   if (button.hasAttribute('data-privacy')) showPrivacy();
@@ -834,7 +728,6 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-lock')) clearBookings();
   if (data.mapStyle) {
     mapStyle = data.mapStyle;
-    zoomRegion = '';
     render();
     document.querySelector('[data-map-style="'+mapStyle+'"]')?.focus({preventScroll:true});
   }
@@ -845,7 +738,9 @@ document.addEventListener('click', event => {
   if (data.day) {
     const oldPosition = document.querySelector('#calendar').scrollLeft;
     selectedDay = data.day;
-    zoomRegion = '';
+    speaker = 2;
+    mapStyle = 'guide';
+    zoomRegion = currentDay().region;
     mapRegion = 'all';
     mapDay = selectedDay;
     render();
@@ -882,7 +777,7 @@ document.addEventListener('click', event => {
   if (data.mapPoint) highlightPoint(data.mapPoint);
   if (data.pin) {
     const card = document.getElementById('card-'+data.pin);
-    highlightPoint(data.pin, false);
+    highlightPoint(data.pin, false, Boolean(data.area));
     card?.scrollIntoView({block:'nearest',behavior:motion()});
     card?.focus({preventScroll:true});
   }
@@ -935,12 +830,13 @@ document.addEventListener('change', event => {
   }
   if (field.id === 'map-region' || field.id === 'map-day') {
     zoomRegion = '';
+    mapStyle = 'guide';
     if (field.id === 'map-region') {
       mapRegion = field.value;
       if (mapRegion !== 'all') mapDay = 'all';
     } else {
       mapDay = field.value;
-      if (mapDay !== 'all') { mapRegion = 'all'; selectedDay = mapDay; }
+      if (mapDay !== 'all') { mapRegion = 'all'; selectedDay = mapDay; speaker = 2; zoomRegion = currentDay().region; }
     }
     render();
     document.getElementById(field.id)?.focus({preventScroll:true});
