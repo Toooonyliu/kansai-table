@@ -8,7 +8,7 @@
 .scene-kobe{background:linear-gradient(160deg,#23344e,#4d7285 58%,#c78950 59%,#386370 72%,#142838)}
 .scene-kobe img{object-position:50% 52%}
 .scene-himeji{background:linear-gradient(150deg,#7997ac,#d0e3e7 53%,#9aaf86 54%,#3a685c)}
-.scene-himeji img{object-position:50% 41%}
+.scene-himeji img{object-position:50% 24%}
 .scene-pending{background:repeating-radial-gradient(ellipse at 80% 110%,transparent 0 13px,#ffffff20 14px 15px),linear-gradient(125deg,#7a4037,#b97760)}
 .calendar{position:relative}
 .free-day,.stop-header,.booking-actions,.booking-more,.overlap,.stop-title,.booking-copy,.unlock-code{display:flex;align-items:center}
@@ -107,3 +107,10 @@
 }
 @media(prefers-reduced-motion:reduce){.hero img{transition:none}}
 .private-form input[type=file]{padding:9px;font-size:14px}
+
+@media(max-width:480px){
+  .map-switch{right:7px;top:7px}
+  .map-switch button{height:31px;padding-inline:8px}
+  .atlas .guide-pin,.atlas .cluster{margin-top:18px}
+  .atlas>svg{top:18px;overflow:visible}
+}
