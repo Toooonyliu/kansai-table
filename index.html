@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
-<link rel="preload" href="assets/friends.webp?v=portraits4" as="image">
-<link rel="stylesheet" href="travel.css?v=portraits4">
+<link rel="preload" href="assets/friends.webp?v=ad2" as="image">
+<link rel="preload" href="assets/sylvia-tony.webp" as="image">
+<link rel="stylesheet" href="travel.css?v=portraits5">
 </head>
 <body>
 <header class="topbar">
@@ -212,12 +213,11 @@ function cityIcon(region) {
     '" style="background-position:'+scene.column*50+'% 0%"></span>';
 }
 
-// Positions in the two-by-two portrait sheet, in reading order.
 const friends = {
-  A: {name:'大海', cell:0},
-  B: {name:'Sylvia', cell:1},
-  C: {name:'Tony', cell:2},
-  D: {name:'军儿', cell:3}
+  A: {name:'大海'},
+  B: {name:'Sylvia'},
+  C: {name:'Tony'},
+  D: {name:'军儿'}
 };
 // Only include the people travelling together.
 const greetings = {
@@ -280,13 +280,13 @@ const linesFor = day => isEvening(day) ? eveningGreetings : greetings[day.id];
 const dishTiles = {shibaken:3,tables:4,setsugetsuka:5,ishida:6,tenmangu:7,castle:2,engyoji:8};
 let speaker = 'C';
 function tile(sheet,cell) {
-  const columns = sheet === 'friends' ? 2 : 3;
+  const columns = 3;
   const step = 100 / (columns - 1);
   return '<span aria-hidden="true" class="art '+sheet+'" style="background-position:' +
     (cell%columns)*step+'% '+Math.floor(cell/columns)*step+'%"></span>';
 }
 function portrait(id) {
-  return tile('friends',friends[id].cell);
+  return '<span aria-hidden="true" class="art friends" data-friend="'+id+'"></span>';
 }
 // Keep each traveller's lines independent across dates and the two Jan 4 stops.
 const turns = new Map();
