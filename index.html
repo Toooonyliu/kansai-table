@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp?v=cutpaper7" as="image">
-<link rel="stylesheet" href="travel.css?v=places1">
+<link rel="stylesheet" href="travel.css?v=planner2">
 </head>
 <body>
 <header class="topbar">
@@ -131,10 +131,11 @@ function cleanMapsUrl(value) {
   if (typeof value !== 'string' || value.length > 2000) return null;
   try {
     const url = new URL(value.trim());
+    if (url.protocol === 'http:' && /^maps[.]google[.]com$/.test(url.hostname)) url.protocol='https:';
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
     const shortLink = url.hostname === 'maps.app.goo.gl' && /^\/[\w-]+\/?$/.test(url.pathname);
-    const mapsLink = ['www.google.com', 'google.com', 'maps.google.com'].includes(url.hostname) &&
-      (url.pathname.startsWith('/maps/') || url.pathname === '/maps');
+    const mapsLink = /^(?:(?:www|maps)\.)?google\.(?:com|co\.jp|com\.hk|com\.tw|co\.uk|ca|de|fr|com\.au)$/.test(url.hostname) &&
+      (url.pathname.startsWith('/maps/') || url.pathname === '/maps' || (url.hostname.startsWith('maps.') && url.pathname === '/'));
     if (!shortLink && !mapsLink) return null;
     return url.href;
   } catch { return null; }
@@ -153,9 +154,9 @@ function cleanMapList(item) {
   const places = Array.isArray(item.places) ? item.places.slice(0,100).flatMap(place => {
     const placeUrl = cleanMapsUrl(place?.url);
     if (!placeUrl || typeof place.name !== 'string' || !place.name.trim()) return [];
-    return [{category:String(place.category || place.type || '').slice(0,80), name:place.name.trim().slice(0,140), address:typeof place.address === 'string' ? place.address.trim().slice(0,300) : '', url:placeUrl}];
+    return [{...savedFields(place),category:String(place.category || place.type || '').slice(0,80), name:place.name.trim().slice(0,140), address:typeof place.address === 'string' ? place.address.trim().slice(0,300) : '', url:placeUrl}];
   }) : [];
-  return {category:String(item.category || '').slice(0,80), title:(item.title.trim() || mapsTitle(url) || 'Google Maps 收藏').slice(0,140), address:String(item.address || '').trim().slice(0,300), url, places};
+  return {...savedFields(item),category:String(item.category || '').slice(0,80), title:(item.title.trim() || mapsTitle(url) || 'Google Maps 收藏').slice(0,140), address:String(item.address || '').trim().slice(0,300), url, places};
 }
 
 function cityChip(city, region) {
@@ -385,10 +386,10 @@ function itinerary() {
     '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityIcon(region) +
     '<h1 tabindex="-1">'+ day.theme + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
     (day.id === splitDate ? periodPicker() : '') +
-    (places.length ? mapDeck(places,tickets) : freeDay(day,region,!!tickets)+tickets) + '<div class="route-links">' +
+    (places.length ? mapDeck(places,tickets) : freeDay(day,region,!!tickets)+tickets) + plannedDay(day) + '<div class="route-links">' +
     '<button class="action primary" data-book="add">' + icon('ticket') + '添加预约</button>' +
     (region === 'tokyo' ? outLink('https://www.google.com/maps/search/?api=1&query=Tokyo%2CJapan','Google Maps','map') : '<button class="action" data-page="map">' + icon('map') +
-      (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '</div></section>';
+      (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '<button class="action" data-page="collection">'+icon('heart')+'从收藏选店</button></div></section>';
 }
 
 // This public guide has no bundled booking references or order URLs.
@@ -676,10 +677,10 @@ function explorePage() {
     icon('heart') + '只看收藏</button></div><div class="section-head"><h2>餐厅</h2><span id="result-count" aria-live="polite"></span></div><div class="explore-grid" id="restaurant-results"></div>';
 }
 
-function placeArt(place) {
+function placeStyle(place) {
   const name = (place.category || '') + ' ' + place.name;
-  if (/姫路城|姬路城|himeji castle/i.test(name)) return tile('spots',2);
-  if (/とんかつ|トンカツ|豚カツ|炸猪排|tonkatsu/i.test(name)) return tile('spots',3);
+  if (/姫路城|姬路城|himeji castle/i.test(name)) return [tile('spots',2),'景点'];
+  if (/とんかつ|トンカツ|豚カツ|炸猪排|tonkatsu/i.test(name)) return [tile('spots',3),'炸猪排'];
   const rules = [
     /鮨|鮓|寿司|すし|sushi/i, /ラーメン|らーめん|麺|うどん|そば|拉面|ramen|udon|soba/i,
     /コーヒー|珈琲|カフェ|喫茶|甘味|咖啡|甜品|抹茶|café|cafe|coffee|bakery|cake/i,
@@ -688,22 +689,106 @@ function placeArt(place) {
     /ホテル|旅館|酒店|旅馆|hotel|ryokan/i, /公園|庭園|公园|庭园|park|garden/i
   ];
   const i = rules.findIndex(rule=>rule.test(name));
-  return tile('places',i<0 ? 6 : i);
+  const label=['寿司','面食','咖啡甜点','牛肉','居酒屋','景点','购物','住宿','景点'][i];
+  return [tile('places',i<0?6:i),label||(/食堂|料理|餐厅|restaurant|饭店|割烹|懐石|kitchen/i.test(name)?'餐厅':'其他')];
+}
+function placeArt(place){
+  return placeStyle(place)[0];
 }
 
-function mapCard(place,key) {
-  return '<button class="place-card" data-place-key="'+key+'" aria-haspopup="dialog">'+placeArt(place)+
-    '<span><strong>'+escapeHtml(place.name)+'</strong><small>'+
-    (place.address ? '查看地址' : '查看详情 · 补充地址')+'</small></span><span aria-hidden="true">›</span></button>';
+let shelf={q:'',kind:'',city:'',mode:'all'};
+const slots=days.flatMap(day=>day.id===splitDate?
+  [['lunch','午餐 · 神户'],['evening','晚上 · 东京']].map(([part,label])=>[day.id+'_'+part,'1/4 '+label]):
+  [[day.id,shortDate(day.id)+' '+day.theme]]);
+function savedFields(p){
+  return {cityOverride:['大阪','东京','神户','姬路','京都','其他地区'].includes(p.cityOverride)?p.cityOverride:'',source:String(p.source||'').slice(0,100), liked:p.liked===true,
+    slot:typeof p.slot==='string' && /^202[67]-\d\d-\d\d(?:_lunch|_evening)?$/.test(p.slot)?p.slot:''};
 }
-
-function mapGroup(item,i) {
-  const remove = '<button class="action" data-remove-list="'+i+'" aria-label="移除 '+escapeHtml(item.title)+'">移除</button>';
-  if (!item.places.length) return '<article class="card collection-row">'+mapCard({...item,name:item.title},i+'-0')+remove+'</article>';
-  return '<article class="card"><div class="collection-row"><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">'+
-    '<span class="route-icon">'+icon('map')+'</span><span><strong>'+escapeHtml(item.title)+'</strong><small>'+
-    item.places.length+' 个地点 · 打开名单 ↗</small></span></a>'+remove+'</div><div class="place-grid">'+
-    item.places.map((place,j)=>mapCard(place,i+'-'+j)).join('')+'</div></article>';
+function placeRows(){
+  return mapLists.flatMap((group,i)=> (group.places.length?group.places:[{...group,name:group.title}])
+    .map((p,j)=>{
+      const key=i+'-'+j, source=group.places.length?group.title:p.source;
+      const where=p.address+' '+p.name+' '+source;
+      const city=p.cityOverride||[['大阪',/大阪|osaka/i],['东京',/東京|东京|tokyo/i],['神户',/神戸|神户|kobe/i],['姬路',/姬路|姫路|himeji/i],['京都',/京都市|京都府|kyoto|(?:^|\s)京都/i]].find(x=>x[1].test(where))?.[0]||'其他地区';
+      return {...p,source,key,city,kind:placeStyle(p)[1]};
+    }));
+}
+function placeTile(p,dayView=false){
+  const when=slots.find(s=>s[0]===p.slot)?.[1];
+  return '<article class="pin-card card"><button class="place-card" data-place-key="'+p.key+'">'+placeArt(p)+
+    '<span><strong>'+escapeHtml(p.name)+'</strong><small>'+[p.city==='其他地区'?'':p.city,p.kind].filter(Boolean).join(' · ')+'</small></span></button>'+
+    '<button class="heart" aria-label="收藏 '+escapeHtml(p.name)+'" data-like-place="'+p.key+'" aria-pressed="'+!!p.liked+'">'+icon('heart')+'</button>'+
+    '<div class="pin-actions"><a href="'+escapeHtml(p.url)+'" target="_blank" rel="noopener noreferrer">'+icon('map')+'导航</a>'+
+    '<button data-schedule="'+p.key+'">'+icon('calendar')+(dayView?'调整日期':when||'加入行程')+'</button></div></article>';
+}
+function plannedDay(day){
+  const slot=day.id+(day.id===splitDate?'_'+period:'');
+  const rows=placeRows().filter(p=>p.slot===slot);
+  return rows.length?'<section class="day-pins"><h2>想去的地点</h2><div class="place-grid">'+rows.map(p=>placeTile(p,true)).join('')+'</div></section>':'';
+}
+function saveChoice(key,changes){
+  const [i,j]=key.split('-').map(Number), next=mapLists.slice(), group={...next[i]};
+  if(group.places.length){
+    group.places=group.places.slice();
+    group.places[j]={...group.places[j],...changes};
+  }else Object.assign(group,changes);
+  next[i]=group;
+  if(!writeLocal('map-lists',next)) return false;
+  mapLists=next;
+  return true;
+}
+function schedulePlace(key){
+  const p=placeAt(key);
+  sheetContent('<h2 id="detail-title">加入行程</h2><p class="pin-name">'+escapeHtml(p.name)+' · 仅作计划，未预约</p><div class="slot-grid">'+
+    slots.map(([id,name])=>'<button data-pick="'+id+'" data-for="'+key+'" aria-pressed="'+(p.slot===id)+'">'+name+'</button>').join('')+
+    (p.slot?'<button data-pick="" data-for="'+key+'">移出行程</button>':'')+'</div>');
+}
+function shelfResults(){
+  const rows=placeRows().filter(p=>
+    (!shelf.kind||shelf.kind===p.kind)&&(!shelf.city||shelf.city===p.city)&&
+    (shelf.mode==='all'||(shelf.mode==='liked'?p.liked:shelf.mode==='planned'?p.slot:!p.slot))&&
+    [p.name,p.address,p.source,p.kind,p.category,p.city].join(' ').toLowerCase().includes(shelf.q.trim().toLowerCase()));
+  return '<div class="section-head"><h2>地点清单</h2><span>'+rows.length+' 个地点</span></div>'+
+    (rows.length?'<div class="place-grid">'+rows.map(p=>placeTile(p)).join('')+'</div>':'<p class="empty">没有匹配的地点</p>');
+}
+function collectionPage(){
+  const rows=placeRows(), saved=restaurants.filter(r=>favorites.has(r.id));
+  function select(key,label){
+    return '<select class="field" aria-label="'+label+'" data-shelf="'+key+'"><option value="">'+label+'</option>'+
+      [...new Set(rows.map(r=>r[key]))].map(v=>'<option '+(shelf[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select>';
+  }
+  return heading('我的地点','从 Google Maps 选店，安排每天的行程。')+
+    '<div class="pin-import"><label class="action primary">'+icon('map')+'导入 Google 收藏<input id="import-map-lists" type="file" multiple accept=".zip,.csv,.json,.geojson"></label>'+
+    '<button class="action" data-single-place>＋ 添加地点</button></div>'+
+    '<details class="takeout" '+(rows.length?'':'open')+'><summary>如何导入 Google 收藏？</summary>'+
+    '<p>打开 <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Google Takeout ↗</a>，取消全选，只勾选「已保存（Saved）」并导出。下载后，直接导入 ZIP，或解压后选择一个或多个 CSV。</p>'+
+    '<p>也支持地点 JSON 和 GeoJSON。名单分享链接无法展开。地点、收藏和排期仅保存在此浏览器。</p></details>'+
+    (rows.length?'<div class="pin-tools"><label class="searchbox">'+icon('search')+'<input type="search" id="place-search" class="field search" aria-label="搜索地点" placeholder="搜索店名、地址、名单" value="'+escapeHtml(shelf.q)+'"></label>'+
+    '<div class="pin-select">'+select('city','全部地区')+select('kind','全部类别')+'</div><div class="pin-modes">'+
+    [['all','全部'],['liked','已收藏'],['free','待安排'],['planned','已安排']].map(([id,label])=>'<button data-mode="'+id+'" aria-pressed="'+(shelf.mode===id)+'">'+label+'</button>').join('')+
+    '</div></div><section id="pin-results">'+shelfResults()+'</section>':
+    '<div class="pin-empty">'+tile('places',6)+'<strong>导入后，每家店都有一张卡片</strong><p>点爱心收藏，点日历选日期。</p></div>')+
+    (saved.length?'<section class="section"><h2>探索页收藏</h2><div class="explore-grid">'+saved.map(restaurantCard).join('')+'</div></section>':'');
+}
+function showSinglePlace(){
+  sheetContent('<h2 id="detail-title">添加单个地点</h2><form class="collection-form" id="add-map-list">'+
+    '<label>Google Maps 地点链接<input class="field" type="url" required name="url" maxlength="2000" placeholder="https://maps.app.goo.gl/…"></label>'+
+    '<label>店名<input class="field" name="title" maxlength="140" placeholder="长链接可自动读取店名"></label>'+
+    '<label>地址（选填）<input class="field" name="address" maxlength="300"></label><button class="action primary">添加地点</button><p role="status"></p></form>');
+}
+function addMapLists(items){
+  const known=new Set(placeRows().map(p=>p.url)), next=mapLists.slice();
+  for(const item of items){
+    if(!item||known.has(item.url)) continue;
+    known.add(item.url);
+    next.push(item);
+  }
+  const count=next.length-mapLists.length;
+  if(count && !writeLocal('map-lists',next)) return;
+  mapLists=next;
+  shelf={q:'',kind:'',city:'',mode:'all'};
+  render();
+  showToast(count?'已导入 '+count+' 个地点，跳过重复项':'地点已在列表中');
 }
 
 function placeAt(key) {
@@ -719,10 +804,12 @@ function showMapPlace(key) {
       '<p>链接中没有地址，可在 Google Maps 查看后补充。</p>')+
     '<div class="sheet-actions">'+outLink(place.url,'Google Maps','map','primary')+
     (place.address ? '<button class="action" data-address-key="'+key+'">'+icon('copy')+'复制地址</button>' : '')+
-    '</div><p role="status"></p></div><details class="place-editor" '+(place.address?'':'open')+'><summary>编辑名称和地址</summary>'+
+    '<button class="action" data-schedule="'+key+'">'+icon('calendar')+(place.slot?'调整日期':'加入行程')+'</button></div><p role="status"></p></div><details class="place-editor" '+(place.address?'':'open')+'><summary>编辑名称和地址</summary>'+
     '<form class="collection-form" id="edit-place" data-key="'+key+'"><label>名称<input name="name" class="field" required maxlength="140" value="'+escapeHtml(place.name)+'"></label>'+
     '<label>地址<input name="address" class="field" maxlength="300" placeholder="填写完整地址" value="'+escapeHtml(place.address)+'"></label>'+
-    '<button class="action primary">保存到此浏览器</button><p role="status"></p></form></details>');
+    '<label>地区<select class="field" name="cityOverride"><option value="">自动识别</option>'+['大阪','东京','神户','姬路','京都','其他地区'].map(c=>'<option '+(place.cityOverride===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
+    '<label>类别<input class="field" name="category" maxlength="80" placeholder="例如 寿司、咖啡、餐厅" value="'+escapeHtml(place.category)+'"></label>'+
+    '<button class="action primary">保存到此浏览器</button><p role="status"></p></form></details><button class="pin-delete" data-drop-place="'+key+'">移除这个地点</button>');
 }
 
 function saveMapPlace(form) {
@@ -731,12 +818,13 @@ function saveMapPlace(form) {
   const name = form.elements.name.value.trim(), address = form.elements.address.value.trim();
   const status = form.querySelector('[role=status]');
   if (!name) { status.textContent='请填写名称'; return; }
+  const cityOverride=form.elements.cityOverride.value, category=form.elements.category.value.trim();
   const next = mapLists.slice(), item = next[i];
   if (item.places.length) {
     const places = item.places.slice();
-    places[j] = {...places[j],name,address};
+    places[j] = {...places[j],name,address,cityOverride,category};
     next[i] = {...item,places};
-  } else next[i] = {...item,title:name,address};
+  } else next[i] = {...item,title:name,address,cityOverride,category};
   if (!writeLocal('map-lists',next)) { status.textContent='保存失败，请检查浏览器存储空间'; return; }
   mapLists = next;
   render();
@@ -744,42 +832,6 @@ function saveMapPlace(form) {
   detailContent.querySelector('[role=status]').textContent='已保存';
 }
 
-function collectionPage() {
-  const saved = restaurants.filter(r => favorites.has(r.id));
-  const lists = mapLists.map(mapGroup).join('');
-  return heading('我的收藏','餐厅和地图名单保存在此浏览器。') +
-    '<section class="section"><div class="section-head"><h2>Google Maps 收藏夹</h2><span>' + mapLists.length + ' 项</span></div>' +
-    (lists || '<p class="card empty">添加地点链接或导入含地点明细的名单。</p>') +
-    '<form class="card collection-form" id="add-map-list"><label>店名或名单名称<input class="field" name="title" maxlength="140" placeholder="例如：雪月花本店"></label>' +
-    '<label>Google Maps 分享链接<input class="field" name="url" type="url" required maxlength="2000" inputmode="url" placeholder="https://maps.app.goo.gl/…"></label>' +
-    '<label>地址（选填）<input class="field" name="address" maxlength="300" placeholder="单个地点可填写地址"></label>' +
-    '<button class="action primary">保存到收藏</button></form><div class="card collection-form">' +
-    '<label>导入收藏夹文件<input id="import-map-lists" type="file" accept=".json,.geojson,application/json,application/geo+json"></label>' +
-    '<p class="collection-form-note">支持含地点明细的 JSON 和 Google 地点 GeoJSON。仅粘贴名单链接会保存为一个入口。</p></div></section>' +
-    '<section class="section"><div class="section-head"><h2>收藏的餐厅</h2><span>' + saved.length + ' 家</span></div>' +
-    (saved.length ? '<div class="explore-grid">' + saved.map(restaurantCard).join('') + '</div>' :
-      '<button class="action" data-page="explore">' + icon('compass') + '探索并收藏餐厅</button>') + '</section>';
-}
-
-function addMapLists(items) {
-  const merged = new Map(mapLists.map(item => [item.url, item]));
-  let changed = 0;
-  for (const item of items) {
-    const existing = merged.get(item.url);
-    if (!existing || (item.places.length && JSON.stringify(item) !== JSON.stringify(existing))) {
-      merged.set(item.url, item);
-      changed++;
-    }
-  }
-  if (!changed) {
-    showToast('这些内容已在收藏夹');
-    return;
-  }
-  mapLists = [...merged.values()];
-  const saved = writeLocal('map-lists', mapLists);
-  render();
-  if (saved) showToast('已保存 ' + changed + ' 项');
-}
 
 function getMapPlaces() {
   const day = days.find(item => item.id === mapDay);
@@ -1014,6 +1066,28 @@ document.addEventListener('click', event => {
   }
   if (!button) return;
   const data = button.dataset;
+  if (data.singlePlace!==undefined) return showSinglePlace();
+  if (data.mode) {shelf.mode=data.mode;render();return}
+  if (data.likePlace) {
+    const liked=!placeAt(data.likePlace).liked;
+    if(saveChoice(data.likePlace,{liked})){
+      button.setAttribute('aria-pressed',liked);
+      if(page==='collection' && shelf.mode==='liked') render();
+    }
+    return;
+  }
+  if (data.schedule) return schedulePlace(data.schedule);
+  if (data.pick!==undefined){
+    if(!saveChoice(data.for,{slot:data.pick})) return;
+    dialog.close();
+    if(data.pick && page==='itinerary'){
+      const [date,part]=data.pick.split('_');
+      selectedDay=date;speaker='C';if(part) period=part;
+    }
+    render();
+    showToast(data.pick?'已加入 '+slots.find(s=>s[0]===data.pick)[1]:'已移出行程');
+    return;
+  }
   if (data.placeKey) return showMapPlace(data.placeKey);
   if (data.addressKey) {
     const status = detailContent.querySelector('[role=status]');
@@ -1076,11 +1150,13 @@ document.addEventListener('click', event => {
   }
   if (data.detail) showDetail(data.detail,button.hasAttribute('data-private-only'));
   if (data.favorite) setFavorite(data.favorite, button);
-  if (data.removeList !== undefined) {
-    mapLists = mapLists.filter((_, index) => index !== Number(data.removeList));
-    const saved = writeLocal('map-lists', mapLists);
-    render();
-    if (saved) showToast('已从收藏夹移除');
+  if (data.dropPlace) {
+    if(!button.dataset.confirm){button.dataset.confirm='yes';button.textContent='确认移除地点和排期';return}
+    const [i,j]=data.dropPlace.split('-').map(Number), next=mapLists.slice();
+    if(next[i].places.length>1) next[i]={...next[i],places:next[i].places.filter((_,n)=>n!==j)};
+    else next.splice(i,1);
+    if(writeLocal('map-lists',next)){mapLists=next;dialog.close();render()}
+    return;
   }
   if (Object.hasOwn(data,'saved')) {
     explore.savedOnly = !explore.savedOnly;
@@ -1111,6 +1187,11 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('input', event => {
+  if (event.target.id==='place-search'){
+    shelf.q=event.target.value;
+    document.getElementById('pin-results').innerHTML=shelfResults();
+    return;
+  }
   if (event.target.id !== 'search') return;
   explore.query = event.target.value;
   renderExploreList();
@@ -1130,35 +1211,125 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   const form = new FormData(event.target);
   const item = cleanMapList({title:form.get('title'), address:form.get('address'), url:form.get('url')});
-  if (item) addMapLists([item]);
-  else showToast('请输入有效的 Google Maps 分享链接');
+  if (item && item.title!=='Google Maps 收藏' && !/[/]maps[/](placelists|shared|lists)/.test(item.url)) {
+    dialog.close();addMapLists([item]);
+  } else event.target.querySelector('[role=status]').textContent='请填写店名和有效的单个 Google Maps 地点链接';
 });
 
-async function importMapLists(field) {
-  const file = field.files[0];
-  if (!file) return;
-  try {
-    if (file.size > 200000) throw new Error('File too large');
-    const decoded = JSON.parse(await file.text());
-    if (decoded.type === 'FeatureCollection' && Array.isArray(decoded.features)) {
-      const places = decoded.features.flatMap(({properties:p})=>{
-        const url = cleanMapsUrl(p?.google_maps_url);
-        const name = p?.location?.name || p?.name || p?.Title || mapsTitle(url);
-        return url && name ? [{url,name,address:p.location?.address || p.address,category:p.category}] : [];
-      });
-      if (!places.length || places.length > 100) return showToast('请选择含 1 至 100 个有效 Google 地点的文件');
-      return addMapLists(places.map(p=>cleanMapList({...p,title:p.name})));
+// Read Takeout locally. Only Maps records with validated Google URLs become cards.
+function readCsv(text) {
+  const rows=[];
+  let row=[], field='', quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(c==='"'){
+      if(quoted && text[i+1]==='"'){field+='"';i++}
+      else quoted=!quoted;
+    } else if(!quoted && (c===','||c==='\n'||c==='\r')){
+      row.push(field.trim()); field='';
+      if(c!==','){
+        rows.push(row); row=[];
+        if(c==='\r' && text[i+1]==='\n') i++;
+      }
+    } else field+=c;
+  }
+  if(field||row.length) rows.push([...row,field.trim()]);
+  return rows;
+}
+function readPlaces(text,filename='') {
+  const source=filename.split('/').pop().replace(/\.[^.]+$/,'');
+  const result=[];
+  function add(name,url,address,category,group=source){
+    url=cleanMapsUrl(url);
+    if(!url || /\/maps\/(?:placelists|shared|lists)\b/.test(url)) return;
+    const title=String(name||'').trim() || mapsTitle(url);
+    if(!title) return;
+    result.push(cleanMapList({title,url,address,category,source:group}));
+  }
+  text=text.trim();
+  if(/^(?:\{|\[)/.test(text) && !/\.csv$/i.test(filename)){
+    const obj=JSON.parse(text);
+    for(const f of obj.features||[]){
+      const p=f?.properties||{};
+      add(p.location?.name||p.name||p.Title,p.google_maps_url||p.url,p.location?.address||p.address,p.category);
     }
-    if (!Array.isArray(decoded.mapLists) || !decoded.mapLists.length || decoded.mapLists.length > 100) throw new Error('Invalid list');
-    const items = decoded.mapLists.map(cleanMapList);
-    if (items.some(item => !item)) throw new Error('Invalid list entry');
+    for(const group of obj.mapLists||[]){
+      if(group.places?.length){
+        for(const p of group.places) add(p.name,p.url,p.address,p.category||p.type,group.title);
+      } else add(group.title,group.url,group.address,group.category);
+    }
+    for(const p of Array.isArray(obj)?obj:obj.places||[]) add(p.name||p.title,p.url,p.address,p.category);
+  } else {
+    let cols=[];
+    for(const row of readCsv(text)){
+      if(row.some(v=>/^(url|google_maps_url|链接|網址|网址|連結|リンク)$/i.test(v))){
+        cols=row; continue;
+      }
+      const get=pattern=>row[cols.findIndex(v=>pattern.test(v))];
+      const url=row.find(v=>cleanMapsUrl(v));
+      if(!url) continue;
+      const name=get(/^(title|name|名称|标题|名稱|店名|タイトル)$/i) || (row[0]!==url?row[0]:'');
+      add(name,url,get(/^(address|地址|住所)$/i),get(/^(category|type|分类|类别|種類|tags)$/i));
+    }
+  }
+  return result;
+}
+async function readArchive(file){
+  // Central directory supports archives with data descriptors. Bound actual inflated bytes.
+  const buffer=await file.arrayBuffer(), data=new DataView(buffer), decoder=new TextDecoder();
+  const u16=i=>data.getUint16(i,true),u32=i=>data.getUint32(i,true);
+  let end=buffer.byteLength-22;
+  while(end>=0 && end>=buffer.byteLength-65557 && u32(end)!==0x06054b50) end--;
+  if(end<0||u32(end)!==0x06054b50) throw Error();
+  let pos=u32(end+16), budget=20*1024*1024;
+  const result=[];
+  for(let i=0;i<u16(end+10);i++){
+    if(u32(pos)!==0x02014b50) throw Error();
+    const len=u16(pos+28), path=decoder.decode(new Uint8Array(buffer,pos+46,len));
+    const method=u16(pos+10), size=u32(pos+20), local=u32(pos+42);
+    pos+=46+len+u16(pos+30)+u16(pos+32);
+    if(!/\.(csv|geojson|json)$/i.test(path)||path.includes('__MACOSX')) continue;
+    if(u32(local)!==0x04034b50||![0,8].includes(method)) throw Error();
+    const start=local+30+u16(local+26)+u16(local+28);
+    let stream=file.slice(start,start+size).stream();
+    if(method===8) stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+    const reader=stream.getReader(), chunks=[];
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) break;
+      if((budget-=value.byteLength)<0){await reader.cancel(); throw Error()}
+      chunks.push(value);
+    }
+    const text=await new Blob(chunks).text();
+    if(!/google\.|goo\.gl/i.test(text)) continue;
+    for(const item of readPlaces(text,path)) result.push(item);
+  }
+  return result;
+}
+async function importMapLists(field) {
+  const files=Array.from(field.files);
+  if(!files.length) return;
+  field.disabled=true;
+  try{
+    const items=[];
+    if(files.reduce((n,f)=>n+f.size,0)>20*1024*1024) throw Error();
+    for(const file of files){
+      const list=/\.zip$/i.test(file.name)?await readArchive(file):readPlaces(await file.text(),file.name);
+      for(const item of list) items.push(item);
+    }
+    if(!items.length) return showToast('没有找到地点，请选择 Google 已保存的 CSV 文件');
     addMapLists(items);
-  } catch { showToast('无法读取这份收藏夹文件'); }
-  finally { field.value = ''; }
+  } catch { showToast('无法读取，请解压后选择地点 CSV（限 20 MB）'); }
+  finally {field.disabled=false;field.value=''}
 }
 
 document.addEventListener('change', event => {
   const field = event.target;
+  if (field.dataset?.shelf) {
+    shelf[field.dataset.shelf]=field.value;
+    document.getElementById('pin-results').innerHTML=shelfResults();
+    return;
+  }
   if (field.id === 'import-map-lists') void importMapLists(field);
   if (field.id === 'explore-region') {
     explore.region = field.value;

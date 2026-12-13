@@ -423,3 +423,35 @@ dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21p
   .booking-data,.reservation-panel .booking-data{grid-template-columns:1fr .61fr 1fr}
   .booking-data strong,.booking-copy strong{font-size:12px}
 }
+
+/* Google saved places */
+.pin-import,.pin-select,.pin-modes,.pin-actions,.slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pin-import{grid-template-columns:1.35fr 1fr}
+.pin-import .action{position:relative;overflow:hidden;min-height:48px;padding:8px 5px;font-size:14px}
+.pin-import input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.pin-import label:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.takeout{font-size:13px;color:var(--muted);line-height:1.65;margin:12px 0 22px}
+.takeout summary{cursor:pointer;padding-block:5px}
+.takeout a,.pin-actions button{color:var(--blue)}
+.takeout p{margin-top:6px}
+.pin-empty{padding:25px 5px;text-align:center;border-top:1px solid var(--rule)}
+.pin-empty .art{width:112px;margin:0 auto 16px}
+.pin-empty p{margin-top:6px;color:var(--muted);font-size:14px}
+.pin-select select{width:100%;background:white}
+.pin-modes{grid-template-columns:repeat(4,1fr);gap:4px;background:#f4f3f0;border-radius:28px;padding:4px;margin:14px 0 26px}
+.pin-modes button{border-radius:24px;font-size:14px;min-height:38px}
+.pin-modes button[aria-pressed=true],.slot-grid button[aria-pressed=true]{color:white;background:var(--ink)}
+.pin-card{position:relative;padding:14px 14px 0}
+.place-grid .pin-card{margin:0}
+.pin-card .place-card{width:100%;border:0;padding:0 42px 12px 0}
+.pin-card .place-card>span:last-child{margin:0;color:var(--ink);font-size:inherit}
+.pin-card .heart{top:12px;right:8px;border:0}
+.pin-actions{border-top:1px dashed var(--rule);grid-template-columns:1fr 1.6fr;gap:0}
+.pin-actions>*{display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;text-decoration:none;font-size:13px;font-weight:600}
+.pin-actions .icon{width:17px;height:17px}
+.day-pins{margin-top:24px}
+.day-pins h2{font-size:19px}
+.pin-name{overflow-wrap:anywhere}
+.slot-grid{margin-top:16px}
+.slot-grid button{padding:12px 3px;min-height:48px;font-size:14px;border:1px solid var(--rule);border-radius:14px}
+.pin-delete{display:block;color:#a43928;font-size:14px;min-height:44px;margin:12px auto 0}
