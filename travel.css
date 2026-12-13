@@ -29,18 +29,20 @@ a{color:inherit}
 main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 /* City and food art uses a 3 × 3 sheet. The four friends share a 2 × 2 sheet. */
 .art{display:block;aspect-ratio:1;flex:none;background-repeat:no-repeat;background-size:300% 300%;mix-blend-mode:multiply}
-.friends{background-image:url("assets/friends.webp");background-size:200% 200%}
+.friends{background-image:url("assets/friends.webp?v=portraits2");background-size:200% 200%}
 .spots{background-image:url("assets/spots.webp")}
 .scene{--headroom:clamp(88px,10vw,111px);position:relative;display:flex;justify-content:center;align-items:center;padding:var(--headroom) 0 clamp(24px,3vw,36px);gap:6%}
 .scene[data-size="2"]{gap:10%}
 .speaker{width:19%;position:relative;isolation:isolate;border-radius:8px}
-.speaker .art{width:100%;transition:transform .24s ease;transform:rotate(var(--tilt,0deg)) scale(.97)}
+.speaker .art{width:100%;transition:transform .24s ease;transform:rotate(var(--tilt,0deg)) scale(.93)}
 .speaker[data-speaker=A]{--tilt:-4deg}
 .speaker[data-speaker=B]{--tilt:3deg}
 .speaker[data-speaker=D]{--tilt:4deg}
+.speaker[data-speaker=A] .friends{translate:-5% 0}
+.speaker[data-speaker=C] .friends{translate:-3% 0}
 .friend-name{display:block;font-size:15px;font-weight:500;line-height:1.45;margin-top:14px;color:var(--muted)}
 .speaker[aria-pressed=true] .friend-name{color:var(--ink);font-weight:700}
-.speaker[aria-pressed=true] .art{transform:rotate(var(--tilt,0deg)) scale(1.05)}
+.speaker[aria-pressed=true] .art{transform:rotate(var(--tilt,0deg)) scale(1)}
 .speech{--color:#292827;display:grid;gap:2px;position:absolute;z-index:1;bottom:calc(100% + 17px);left:50%;--tip:50%;transform:translateX(calc(0px - var(--tip)));width:max-content;max-width:65vw;text-align:center;padding:9px 14px 10px;border-radius:11px;background:var(--color);color:white;line-height:1.35;pointer-events:none}
 /* Move the outer bubbles inward on small screens, keeping the tip above the face. */
 .scene[data-size="4"] .speaker:first-child .speech{--tip:min(50%,10vw)}
@@ -49,7 +51,7 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .speech span{font-size:12px;color:#f1f1ef}
 .speech strong{font-size:15px;font-weight:500}
 @media(hover:hover){
-  .speaker:hover .art{transform:translateY(-4px) scale(1.04) rotate(-5deg)}
+  .speaker:hover .art{transform:translateY(-3px) scale(.99) rotate(-5deg)}
   .preview:hover,.action:not(.primary):hover,.pill:hover{background:#f5f4f3}
 }
 @media(prefers-reduced-motion:no-preference){
