@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp" as="image">
-<link rel="stylesheet" href="travel.css?v=dialogues1">
+<link rel="stylesheet" href="travel.css?v=decks1">
 </head>
 <body>
 <header class="topbar">
@@ -23,11 +23,12 @@
 <nav class="bottom" aria-label="主导航"><div class="wrap" id="nav"></div></nav>
 <dialog id="detail" aria-labelledby="detail-title"><div class="sheet"><form method="dialog" class="sheet-top"><button class="close" aria-label="关闭详情"></button></form><div id="detail-content"></div></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="atlas.js?v=tokyo4"></script>
+<script src="atlas.js?v=decks1"></script>
 <script>
 'use strict';
 
 const icons = {
+  edit:'<path d="m15 5 4 4M4 20l4.7-1.1L20 7.6a2.6 2.6 0 0 0-3.6-3.7L5.1 15.3 4 20Z"/>',
   enlarge:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 3l6 6m12-6-6 6M3 21l6-6m12 6-6-6"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2m-8 3h2"/>',
   compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
@@ -343,6 +344,24 @@ function cityPrint(region,day) {
   return '<div class="map-frame city-print">' + atlas([],region) +
     '<span class="print-hint">'+subtitle+'</span></div>';
 }
+function linkedBooking(r) {
+  return globalThis.sharedBook?.forPlace(r);
+}
+
+// The base guide stays unchanged. A linked reservation can move a stop within this book.
+function stopsFor(day) {
+  const stops = day.places.map(id=>placesById.get(id));
+  for (const r of restaurants) {
+    const shared = linkedBooking(r);
+    if (!shared) continue;
+    const index = stops.indexOf(r);
+    const here = shared.date === day.id && (day.id !== splitDate || shared.period === period);
+    if (here && index < 0) stops.push(r);
+    if (!here && index >= 0) stops.splice(index,1);
+  }
+  return stops;
+}
+
 function itinerary() {
   const day = currentDay();
   const region = activeRegion(day);
@@ -351,10 +370,10 @@ function itinerary() {
     (item.id === selectedDay) + '" aria-label="' + longDate(item.id) + ' 周' + item.weekday + ' ' + item.city +
     '"><small>周' + item.weekday + '</small><strong>' + shortDate(item.id) + '</strong></button>'
   ).join('');
-  const places = day.places.map(id => placesById.get(id));
+  const places = stopsFor(day);
   const exploreButton = region !== 'tokyo' ? '<button class="action explore-link" data-guide-food="' + region +
     '">' + icon('compass') + '探索餐厅</button>' : '';
-  const tickets = globalThis.sharedBook?.cards(day.id,day.id === splitDate ? period : '') || '';
+  const tickets = globalThis.sharedBook?.cards(day.id,day.id === splitDate ? period : '', 'all', places) || '';
   return cityScene(day) +
     '<section class="itinerary" aria-label="按日期查看行程">' +
     '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityIcon(region) +
@@ -428,7 +447,7 @@ function parseOrders(input) {
     if (!order || !trusted.includes(new URL(order).hostname) ||
       (row.email && (!email || new URL(email).hostname !== 'mail.google.com'))) throw new Error('Invalid order link');
     entries.set(row.id,{id:row.id,date:row.date,time:row.time,party:row.party,code:row.code,
-      order,email,custom:safeOrderUrl(row.custom),confirmation:parseConfirmation(row.confirmation)});
+      order,email,custom:safeOrderUrl(row.custom),edited:row.edited===true,confirmation:parseConfirmation(row.confirmation)});
   }
   return entries;
 }
@@ -579,7 +598,7 @@ function confirmationDetails(b) {
   const c = b.confirmation;
   const yen = value => value.toLocaleString('ja-JP') + ' 日元';
   return '<div class="confirmation"><div class="confirmed">' + icon('check') +
-    '已确认 · ' + c.minutes + ' 分钟 · 至 ' + mealEnds(b) + '</div>' +
+    (b.edited?'本机记录已修改 · 原确认单未变':'已确认 · ' + c.minutes + ' 分钟 · 至 ' + mealEnds(b)) + '</div>' +
     '<div class="course">' + escapeHtml(c.course) +
     (c.price != null ? '<span>' + yen(c.price) + ' / 人（含税）</span>' : '') + '</div>' +
     '<details><summary>费用与取消须知</summary>' +
@@ -589,7 +608,14 @@ function confirmationDetails(b) {
     '</details></div>';
 }
 
-function bookingDetails(r) {
+function editAction(r,shared) {
+  const local = !shared && bookings?.has(r.id);
+  const cmd = shared ? 'edit' : local ? 'editPrivate' : 'fromPlace';
+  return '<button class="action edit-booking" data-book="'+cmd+'" data-id="'+(shared?.id||r.id)+'">'+icon('edit')+'编辑预约</button>';
+}
+
+function bookingDetails(r,shared=null,inDetail=false) {
+  if (shared) return sharedBook.summary(shared,r,inDetail);
   const b = bookings?.get(r.id);
   const day = dayFor(r);
   const info = '<div class="booking-data"><span><small>预约时间</small><strong>' +
@@ -600,7 +626,8 @@ function bookingDetails(r) {
     '"><strong>' + escapeHtml(b.code) + '</strong>' + icon('copy') + '</button>' :
     '<button class="unlock-code" data-privacy>' + icon('lock') + '导入</button>') + '</span></div>';
   const platformLink = b ? outLink(b.custom || b.order,b.email && !b.custom ? 'Tabelog 预约列表' : '查看预约单','ticket') :
-    '<button class="action" data-privacy>' + icon('ticket') + '查看预约单</button>';
+    inDetail ? '<button class="action" data-privacy>' + icon('ticket') + '导入预约单</button>' :
+    '<button class="action" data-book="fromPlace" data-id="'+r.id+'">' + icon('edit') + '填写预约</button>';
   const pdf = b?.confirmation;
   return info + (pdf ? confirmationDetails(b) : '') +
     '<div class="booking-actions">' + outLink(placeUrl(r),'Google Maps','map','primary') +
@@ -693,7 +720,7 @@ function addMapLists(items) {
 
 function getMapPlaces() {
   const day = days.find(item => item.id === mapDay);
-  const source = day ? day.places.map(id => placesById.get(id)) : [...placesById.values()];
+  const source = day ? stopsFor(day) : [...placesById.values()];
   return source.filter(place => mapRegion === 'all' || place.region === mapRegion);
 }
 
@@ -702,7 +729,7 @@ function mapPage() {
   const day = days.find(d=>d.id===mapDay);
   const region = day ? activeRegion(day) : mapRegion;
   const split = day?.id===splitDate;
-  const tickets = globalThis.sharedBook?.cards(mapDay,split ? period : '',mapRegion) || '';
+  const tickets = globalThis.sharedBook?.cards(mapDay,split ? period : '',mapRegion,places) || '';
   const map = places.length ? mapDeck(places,tickets) :
     (scenes[region] ? cityPrint(region,null) : '') + tickets;
   const cities = new Set(places.map(place=>place.region));
@@ -716,23 +743,27 @@ function mapPage() {
 }
 
 function stopCard(place, index) {
-  const r = place.kind;
-  const badge = index === undefined ? tile('spots',dishTiles[place.id]) : '<button class="number ' + (r ? '' : 'landmark') +
-    '" data-map-point="' + place.id + '" aria-label="在地图上定位' + place.name + '">' + tile('spots',dishTiles[place.id]) + '<span>' + (index+1) + '</span></button>';
-  const title = r ? '<button class="stop-title" data-detail="' + place.id + '">' + place.name + icon('next') + '</button>' :
+  const restaurant = Boolean(place.kind);
+  const privateOnly = index === undefined;
+  const shared = restaurant && !privateOnly ? linkedBooking(place) : null;
+  const art = tile('spots',dishTiles[place.id]);
+  const count = '<span>' + (index+1) + '</span>';
+  const badge = privateOnly ? art : restaurant ? '<div class="number">' + art + count + '</div>' :
+    '<button class="number landmark" data-map-point="' + place.id + '" aria-label="在地图上定位' + place.name + '">' + art + count + '</button>';
+  const title = restaurant ? '<button class="stop-title" data-detail="' + place.id + '" aria-haspopup="dialog"'+
+    (privateOnly ? ' data-private-only' : '')+'>' + escapeHtml(shared?.name || place.name) + icon('next') + '</button>' :
     '<strong class="stop-title">' + place.name + '</strong>';
   const district = districts[areaOf[place.id]].name;
-  const caption = r ? place.city+' · '+district+' · '+platforms[place.id] :
-    place.city+' · '+district+' · '+(place.id === 'engyoji' ? '可选景点' : '景点');
-  const locate = index === undefined ? '' : '<button class="minor" data-map-point="' + place.id + '">定位</button>';
-  const link = r ? bookingDetails(place) : '<div class="landmark-actions">' + outLink(placeUrl(place),'Google Maps','map') + '</div>';
-  return '<article class="stop-card" tabindex="-1"' + (index === undefined ? '' : ' id="card-' + place.id + '"') + '>' +
+  const caption = place.city+' · '+district+' · '+(restaurant ? platforms[place.id] : place.id === 'engyoji' ? '可选景点' : '景点');
+  const locate = privateOnly ? '' : '<button class="minor" data-map-point="' + place.id + '">定位</button>';
+  const body = restaurant ? bookingDetails(place,shared) : '<div class="landmark-actions">' + outLink(placeUrl(place),'Google Maps','map') + '</div>';
+  return '<article class="stop-card" tabindex="-1"' + (restaurant ? ' data-deck' : '') + (privateOnly ? '' : ' id="card-' + place.id + '"') + '>' +
     '<div class="stop-header">' + badge + '<div>' + title + '<p>' + caption + '</p></div>' + locate +
-    '</div>' + link + '</article>';
+    '</div>' + body + '</article>';
 }
 
 function mapDeck(places,tickets='') {
-  const conflict = bookings && places.some(p=>p.id === 'shibaken') && places.some(p=>p.id === 'tables');
+  const conflict = bookings && !places.some(p=>['shibaken','tables'].includes(p.id) && linkedBooking(p)) && places.some(p=>p.id === 'shibaken') && places.some(p=>p.id === 'tables');
   const notice = conflict ? lunchNotice() : '';
   const controls = '<div class="map-switch" role="group" aria-label="地图样式">' +
     ['guide','street'].map((mode,i)=>'<button data-map-style="'+mode+'" aria-pressed="'+(mapStyle===mode)+'">'+
@@ -850,21 +881,32 @@ function setFavorite(id, button) {
   if (saved && !dialog.open) showToast(favorites.has(id) ? '已收藏' : '已取消收藏');
 }
 
-function showDetail(id) {
+function showDetail(id,privateOnly=false,saved='') {
   const r = restaurants.find(item => item.id === id);
   if (!r) return;
-  activeRestaurant = r.id;
-  detailContent.innerHTML = photo(r, 'cover') + cityChip(r.city, r.region) +
-    '<h2 id="detail-title">' + r.name + '</h2><p>' + r.subtitle + '</p><dl>' +
-    '<div><dt>地址</dt><dd>' + r.address + '</dd></div><div><dt>交通</dt><dd>' + r.access + '</dd></div></dl>' +
-    bookingDetails(r) +
-    '<div class="sheet-actions"><a class="action primary" href="' + escapeHtml(googleMaps(r)) +
-    '" target="_blank" rel="noopener noreferrer">' + icon('external') + 'Google Maps 导航</a><button class="action" data-locate="' + r.id + '">' +
-    icon('map') + '地图定位</button><a class="action" href="' + r.site + '" target="_blank" rel="noopener noreferrer">店铺页面 ↗</a>' +
-    '<button class="action" data-favorite="' + r.id + '" aria-pressed="' + favorites.has(r.id) + '">' +
-    icon('heart') + '收藏</button></div>';
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
+  const shared = privateOnly ? null : linkedBooking(r);
+  const local = bookings?.get(id);
+  const day = shared?.date || dayFor(r).id;
+  const address = shared?.address || r.address;
+  const label = shared ? '同行簿' : local ? '本机预约' : '预约信息';
+  const more = shared && local ? '<button class="book-back" data-detail="'+id+'" data-private-only>查看本机原单</button>' : '';
+  const invite = shared ? '<button class="book-back" data-book="invite">邀请同行</button>' : '';
+  sheetContent('<div class="venue-head">'+photo(r,'cover')+'<div>'+cityChip(r.city+' · '+r.area,r.region)+
+    '<h2 id="detail-title">'+escapeHtml(shared?.name || r.name)+'</h2><p>'+r.subtitle+'</p></div></div>'+
+    (saved ? '<p class="saved-line" role="status">'+icon('check')+escapeHtml(saved)+'</p>' : '')+
+    '<section class="reservation-panel"><div class="reservation-heading"><h3>'+label+'</h3>'+
+    editAction(r,shared)+'</div>'+bookingDetails(r,shared,true)+'</section>'+
+    '<dl class="venue-info"><div><dt>日期</dt><dd>'+longDate(day)+' · 日本时间</dd></div>'+
+    '<div><dt>地址</dt><dd>'+escapeHtml(address)+'</dd></div>'+
+    '<div><dt>交通</dt><dd>'+r.access+'</dd></div>'+
+    '<div><dt>平台</dt><dd>'+platforms[r.id]+'</dd></div>'+
+    (shared?.note ? '<div><dt>备注</dt><dd>'+escapeHtml(shared.note)+'</dd></div>' : '')+'</dl>'+
+    '<div class="sheet-actions">'+outLink(r.site,'店铺页面','external')+
+    outLink(shared && (shared.address!==r.address || shared.map && shared.map!==placeUrl(r)) ? sharedBook.mapFor(shared) : googleMaps(r),'导航','compass')+
+    '<button class="action" data-locate="'+r.id+'">'+icon('map')+'地图定位</button>'+
+    '<button class="action" data-favorite="'+r.id+'" aria-pressed="'+favorites.has(r.id)+'">'+icon('heart')+'收藏</button></div>'+
+    '<div class="venue-footer">'+more+invite+'</div>');
+  activeRestaurant = id;
 }
 
 const renderers = {itinerary, explore:explorePage, map:mapPage, collection:collectionPage};
@@ -901,7 +943,12 @@ nav.innerHTML = pages.map(([id, label, symbol]) =>
 ).join('');
 
 document.addEventListener('click', event => {
-  const button = event.target.closest('button');
+  // The existing title button gives the card a keyboard target. Secondary controls
+  // keep their own actions, including expanded policies and links inside the card.
+  let button = event.target.closest('button');
+  if (!button && !event.target.closest('a,summary,details,input,select,textarea,label')) {
+    button = event.target.closest('[data-deck]')?.querySelector('[data-detail],[data-book="details"]');
+  }
   if (!button) return;
   const data = button.dataset;
   if (data.speaker !== undefined) say(button);
@@ -957,7 +1004,7 @@ document.addEventListener('click', event => {
     if (activeDate.offsetLeft + activeDate.offsetWidth > calendar.scrollLeft + calendar.clientWidth ||
         activeDate.offsetLeft < calendar.scrollLeft) calendar.scrollLeft = activeDate.offsetLeft - 12;
   }
-  if (data.detail) showDetail(data.detail);
+  if (data.detail) showDetail(data.detail,button.hasAttribute('data-private-only'));
   if (data.favorite) setFavorite(data.favorite, button);
   if (data.removeList !== undefined) {
     mapLists = mapLists.filter((_, index) => index !== Number(data.removeList));
@@ -1068,6 +1115,6 @@ globalThis.addEventListener?.('hashchange', () => {
   if (location.hash === '#bookings') showPrivacy();
 });
 </script>
-<script src="shared.js?v=tokyo4"></script>
+<script src="shared.js?v=decks1"></script>
 </body>
 </html>

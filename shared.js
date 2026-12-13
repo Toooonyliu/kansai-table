@@ -47,21 +47,63 @@ globalThis.sharedBook = (() => {
     }finally{clearTimeout(timer)}
   }
   const ordered=()=>[...orders].sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));
+  // Prefer the explicit link. Older manual reservations have no place ID.
+  function forPlace(r){
+    const linked=orders.find(b=>b.placeId===r.id);
+    if(linked)return linked;
+    const normalize=value=>value.normalize('NFKC').replace(/\s/g,'').toLowerCase();
+    const candidates=orders.filter(b=>!b.placeId && b.date===dayFor(r).id && b.region===r.region && normalize(b.name)===normalize(r.name));
+    return candidates.length===1?candidates[0]:undefined;
+  }
+  const placeFor=item=>restaurants.find(r=>forPlace(r)?.id===item.id);
+  function mapFor(item){
+    return safeOrderUrl(item.map)||'https://www.google.com/maps/search/?api=1&query='+
+      encodeURIComponent([item.name,item.address,regionLabel(item.region),'日本'].filter(Boolean).join(' '));
+  }
+  function summary(item,r,inDetail=true){
+    const {id,date,time,party,code,hasPdf}=item;
+    const order=safeOrderUrl(item.order);
+    const link=order ? outLink(order,'查看预约单','ticket') : '';
+    const pdf=hasPdf ? button('确认单 PDF','pdf',id,'action','ticket') : '';
+    const fallback=r && !item.map && !item.address ? placeUrl(r) : mapFor(item);
+    return '<div class="booking-data"><span><small>预约时间</small><strong>'+e(shortDate(date)+' '+(time||'待补充'))+
+      '</strong></span><span><small>人数</small><strong>'+(party?e(party)+' 人':'待补充')+
+      '</strong></span><span><small>预约码</small>'+(code?
+        '<button class="booking-copy" data-book="copy" data-id="'+id+'" aria-label="复制预约码 '+e(code)+'"><strong>'+e(code)+'</strong>'+icon('copy')+'</button>':
+        '<strong>待补充</strong>')+'</span></div>'+
+      '<div class="booking-actions">'+(item.address||item.map||item.name!=='预约确认单'?outLink(fallback,'Google Maps','map','primary'):'')+
+      (pdf||link||(inDetail?'':button('编辑预约','edit',id,'action','edit')))+'</div>'+
+      (pdf&&link?'<div class="booking-more">'+link+'</div>':'');
+  }
   function card(item){
     const {id,name,date,region,time,party,code,address,hasPdf,note}=item;
-    const map=safeOrderUrl(item.map)||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([name,address,regionLabel(region),'日本'].filter(Boolean).join(' ')));
+    const map=mapFor(item);
     const order=safeOrderUrl(item.order);
     const meta=[shortDate(date), time||'时间待补', regionLabel(region),party?party+' 人':''].filter(Boolean).join(' · ');
-    return '<article class="stop-card shared-entry"><div class="shared-top"><span>'+e(meta)+'</span>'+
-      button('编辑','edit',id,'minor')+'</div><h3>'+e(name)+'</h3>'+
+    return '<article class="stop-card shared-entry" data-deck><div class="shared-top"><span>'+e(meta)+'</span>'+
+      button('编辑','edit',id,'minor')+'</div><h3>'+button(e(name)+icon('next'),'details',id,'stop-title')+'</h3>'+
       (address?'<p>'+e(address)+'</p>':'')+(note?'<p>'+e(note)+'</p>':'')+
       (code?'<div class="shared-code">订单号 '+button(e(code),'copy',id,'minor', 'copy')+'</div>':'')+
       '<div class="shared-actions">'+(hasPdf?button('确认单 PDF','pdf',id,'action primary','ticket'):'')+
       (address||item.map||name!=='预约确认单'?outLink(map,'Google Maps','map'):'')+(order?outLink(order,'预约链接','external'):'')+'</div></article>';
   }
-  function cards(date,slot='',region='all'){
-    const filtered=ordered().filter(b=>(date==='all'||b.date===date)&&(!slot||b.period===slot)&&(region==='all'||b.region===region));
+  function cards(date,slot='',region='all',places=[]){
+    const onMap=new Set(places.filter(p=>p.kind).map(p=>forPlace(p)?.id));
+    const filtered=ordered().filter(b=>!onMap.has(b.id)&&(date==='all'||b.date===date)&&(!slot||b.period===slot)&&(region==='all'||b.region===region));
     return filtered.length?'<section class="day-shared"><h2>'+e(ref())+' · '+filtered.length+' 笔</h2>'+filtered.map(card).join('')+'</section>':'';
+  }
+  function details(item,saved=''){
+    const r=placeFor(item);
+    if(r)return showDetail(r.id,false,saved);
+    const slot=item.period==='evening'?' · 晚上':item.period==='lunch'?' · 午餐':'';
+    sheetContent(title(item.name)+'<p>'+e(regionLabel(item.region))+' · '+longDate(item.date)+slot+' · 日本时间</p>'+
+      (saved?'<p role="status" class="saved-line">'+icon('check')+e(saved)+'</p>':'')+
+      '<section class="reservation-panel"><div class="reservation-heading"><h3>同行簿</h3>'+
+      button('编辑预约','edit',item.id,'action edit-booking','edit')+'</div>'+summary(item)+'</section>'+
+      '<dl class="venue-info"><div><dt>地址</dt><dd>'+e(item.address||'未填写')+'</dd></div>'+
+      '<div><dt>备注</dt><dd>'+e(item.note||'未填写')+'</dd></div>'+
+      (item.code?'<div><dt>订单号</dt><dd>'+e(item.code)+'</dd></div>':'')+'</dl>'+
+      '<div class="venue-footer">'+plainBack()+button('邀请同行','invite','','book-back')+'</div>');
   }
   const title=t=>'<h2 id="detail-title" class="book-title">'+e(t)+'</h2>';
   const plainBack=()=>button('返回预约簿','open','','book-back');
@@ -123,6 +165,41 @@ globalThis.sharedBook = (() => {
   function input(label,name,val='',props=''){
     return '<label>'+label+'<input class="field" name="'+name+'" value="'+e(val)+'" '+props+'></label>';
   }
+  function privateEditor(id){
+    const row=bookings?.get(id),r=placesById.get(id);
+    if(!row||!r)return;
+    sheetContent(title('编辑本机预约')+'<p>'+e(r.name)+' · '+longDate(row.date)+' · 日本时间</p>'+
+      '<form id="local-edit" data-place="'+id+'" class="collection-form book-form">'+
+      '<div class="pair">'+input('预约时间','time',row.time,'type="time" required')+
+      input('人数','party',row.party,'type="number" min="1" max="99" required inputmode="numeric"')+'</div>'+
+      input('订单号 / 预约码','code',row.code,'maxlength="24" pattern="[a-zA-Z0-9\\-]+" autocomplete="off" required')+
+      input('预约平台链接','order',row.custom||row.order,'type="url" maxlength="4095" inputmode="url"')+
+      '<p>'+(remembered?'仅在此浏览器保存。':'仅本次浏览有效。')+'原始文件和餐厅的实际预约保持不变。</p>'+
+      '<p role="alert" class="form-error"></p><button type="submit" class="action primary">保存到本机</button></form>'+
+      '<button class="book-back" data-detail="'+id+'" data-private-only>返回详情</button>');
+  }
+  function savePrivate(form){
+    const id=form.dataset.place,old=bookings?.get(id);
+    if(!old)return;
+    const fields=new FormData(form);
+    const url=fields.get('order').trim(),code=fields.get('code').trim();
+    const time=fields.get('time'),party=Number(fields.get('party'));
+    const msg=form.querySelector('.form-error');
+    if(!/^[a-zA-Z0-9-]{1,24}$/.test(code)){msg.textContent='预约码限 24 位字母、数字或连字符。';return;}
+    if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)||!Number.isInteger(party)||party<1||party>99){msg.textContent='请检查时间和人数。';return;}
+    if(url&&!safeOrderUrl(url)){msg.textContent='请填写有效的 HTTPS 链接。';return;}
+    const edited=old.edited||old.time!==time||old.party!==party||old.code!==code;
+    bookings.set(id,{...old,time,party,code,edited,custom:url===old.order?'':safeOrderUrl(url)});
+    if(remembered&&!saveBookings()){bookings.set(id,old);msg.textContent='未能保存，请检查设备存储空间。';return;}
+    redraw();
+    showDetail(id,true,remembered?'已保存到本机':'已更新，仅本次浏览有效');
+  }
+  function fromPlace(id){
+    const r=restaurants.find(p=>p.id===id);
+    if(!r)return;
+    const existing=forPlace(r);
+    editor(existing || {placeId:r.id,name:r.name,date:dayFor(r).id,region:r.region,address:r.address,map:placeUrl(r)});
+  }
   function editor(item,local){
     localSource=local||null;
     const date=item?.date||selectedDay;
@@ -130,13 +207,15 @@ globalThis.sharedBook = (() => {
     const slot=item?.period||period;
     const city=item?.region||activeRegion(day);
     const has=item?.hasPdf||!!local?.confirmation;
-    const formTitle=item?.id?'编辑预约':local?'共享本机预约':'添加预约';
+    const placeId=item?.placeId || (item?.id && placeFor(item)?.id) || '';
+    const formTitle=item?.id?'编辑预约':local?'共享本机预约':placeId?'填写预约':'添加预约';
+    const back=local ? '<button class="book-back" data-detail="'+placeId+'" data-private-only>返回详情</button>' :
+      item?.id ? button('返回详情','details',item.id,'book-back') :
+      placeId ? '<button class="book-back" data-detail="'+placeId+'">返回详情</button>' : plainBack();
     const options=days.map(d=>[d.id,shortDate(d.id)+' · '+d.city]);
     const id=item?.id||crypto.randomUUID();
-    sheetContent(title(formTitle)+'<p>可以只传 PDF，也可以手动填写。时间按日本当地时间显示。</p>'+
-      '<form id="shared-form" class="collection-form book-form" data-entry="'+id+'" data-version="'+(item?.version||0)+'">'+
-      '<label class="pdf-box">'+(has?'替换邮件 PDF':'上传邮件 PDF')+'（可选，最大 5 MB）<input name="pdf" type="file" accept="application/pdf,.pdf"></label>'+
-      (has?'<label class="pdf-clear"><input name="clearPdf" type="checkbox">'+(local?'不共享原有 PDF':'移除原有 PDF')+'</label>':'')+
+    sheetContent(title(formTitle)+'<p>按日本时间填写。这里只更新行程记录，实际改订请联系餐厅。</p>'+
+      '<form id="shared-form" class="collection-form book-form" data-entry="'+id+'" data-place="'+placeId+'" data-version="'+(item?.version||0)+'">'+
       input('餐厅或地点','name',item?.name,'maxlength="100" placeholder="例如  东京站附近的餐厅"')+
       '<div class="pair"><label>日期<select class="field" name="date">'+selectOptions(options,date)+'</select></label>'+
       '<label>城市<select class="field" name="region">'+selectOptions(regions,city)+'</select></label></div>'+
@@ -148,20 +227,22 @@ globalThis.sharedBook = (() => {
       input('文字地址','address',item?.address,'maxlength="250" placeholder="也可以用地址打开 Google Maps"')+
       input('预约平台链接','order',item?.order,'type="url" inputmode="url" maxlength="2500" placeholder="https://…"')+
       input('备注','note',item?.note,'maxlength="300" placeholder="套餐、注意事项等"')+
+      '<label class="pdf-box">'+(has?'替换邮件 PDF':'上传邮件 PDF')+'（可选，最大 5 MB）<input name="pdf" type="file" accept="application/pdf,.pdf"></label>'+
+      (has?'<label class="pdf-clear"><input name="clearPdf" type="checkbox">'+(local?'不共享原有 PDF':'移除原有 PDF')+'</label>':'')+
       '<p>'+e(key?ref():'保存后将创建同行簿')+' · 上传的信息和附件对持邀请链接的所有人可见。请先检查 PDF 中的个人信息。</p>'+
       '<p role="alert" class="form-error"></p><button class="action primary" type="submit">保存到同行簿</button>'+
-      (item?.id?button('移除这笔共享预约','askRemove',id,'book-back danger'):'')+'</form>'+plainBack());
+      (item?.id?button('移除这笔共享预约','askRemove',id,'book-back danger'):'')+'</form>'+back);
   }
   function localEditor(id){
     const b=bookings?.get(id),r=placesById.get(id);
     if(!b||!r)return;
-    editor({date:b.date,name:r.name,region:r.region,time:b.time,party:b.party,code:b.code,address:r.address,
+    editor({placeId:r.id,date:b.date,name:r.name,region:r.region,time:b.time,party:b.party,code:b.code,address:r.address,
       map:placeUrl(r),order:b.custom||b.order,note:b.confirmation?.course},b);
   }
   function defaultRegion(form){
     const d=days.find(x=>x.id===form.elements.date.value);
     form.querySelector('.pick-period').hidden=d.id!==splitDate;
-    form.elements.region.value=d.id===splitDate&&form.elements.period.value==='evening'?'tokyo':d.region;
+    if(!form.dataset.place)form.elements.region.value=d.id===splitDate&&form.elements.period.value==='evening'?'tokyo':d.region;
     form.elements.party.placeholder=d.id===splitDate?(form.elements.period.value==='evening'?'2':'4'):String(Object.keys(linesFor(d)).length);
   }
   async function submit(form){
@@ -173,6 +254,13 @@ globalThis.sharedBook = (() => {
     const row=Object.fromEntries(['date','region','period','time','name','party','code','address','map','order','note'].map(k=>[k,values.get(k).trim()]));
     const version=Number(form.dataset.version),id=form.dataset.entry;
     const previous=orders.find(b=>b.id===id);
+    if(form.dataset.place){
+      row.placeId=form.dataset.place;
+      const place=placesById.get(row.placeId);
+      if(!row.name){message.textContent='请填写餐厅名称。';return;}
+      // Rebuild the default search when the destination changes, preserving custom links.
+      if(row.map===placeUrl(place)&&(row.address!==place.address||row.name!==place.name))row.map='';
+    }
     if(!row.name&&!file&&(drop||(!previous?.hasPdf&&!localSource?.confirmation))){message.textContent='请填写地点名称，或选择一个 PDF。';return;}
     if(file?.size>5*1024*1024){message.textContent='文件超过 5 MB。';return;}
     message.textContent=''; sending=true; action.disabled=true; action.textContent='正在保存…';
@@ -189,6 +277,19 @@ globalThis.sharedBook = (() => {
       if(key!==token)return;
       orders=[...orders.filter(b=>b.id!==id),item]; error='';
       if(dialog.open&&form.isConnected){
+        if(row.placeId || version>0){
+          if(page==='itinerary' && selectedDay!==item.date){
+            selectedDay=item.date; speaker='C'; zoomRegion='';
+          }
+          if(page==='map' && mapDay!=='all'){
+            mapDay=selectedDay=item.date;
+            zoomRegion=item.region;
+          }
+          if((page==='itinerary'||page==='map') && item.date===splitDate)period=item.period;
+          redraw();
+          details(item,'已保存到同行簿');
+          return;
+        }
         selectedDay=item.date; speaker='C';
         if(item.date===splitDate) period=item.period;
         zoomRegion=activeRegion(currentDay()); mapStyle='guide';
@@ -224,6 +325,9 @@ globalThis.sharedBook = (() => {
       if(cmd==='leave')sheetContent(title('退出同行簿？')+'<p>此浏览器将不再显示共享预约。云端记录会保留，需要邀请链接才能重新进入。</p><div class="shared-actions">'+button('复制邀请链接','inviteCopy')+button('退出此簿','exit')+'</div>'+plainBack());
       if(cmd==='exit'){setKey('');redraw();overview();}
       if(cmd==='add')editor();
+      if(cmd==='details'&&item)details(item);
+      if(cmd==='fromPlace')fromPlace(id);
+      if(cmd==='editPrivate')privateEditor(id);
       if(cmd==='edit'&&item)editor(item);
       if(cmd==='copy'&&item)await copy(item.code);
       if(cmd==='askRemove'&&item)sheetContent(title('移除共享记录？')+'<p>'+e(item.name)+' 的记录和附件会从所有同行人的预约簿中移除。餐厅的实际预约保持不变。</p><div class="shared-actions">'+button('返回','edit',id)+button('确认移除','remove',id,'action danger')+'</div>'+status());
@@ -248,6 +352,7 @@ globalThis.sharedBook = (() => {
     }finally{b.disabled=false;}
   }
   document.addEventListener('submit',event=>{
+    if(event.target.id==='local-edit'){event.preventDefault();savePrivate(event.target);}
     if(event.target.id==='shared-form'){event.preventDefault();void submit(event.target);}
   });
   document.addEventListener('change',event=>{
@@ -259,5 +364,5 @@ globalThis.sharedBook = (() => {
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dialog.open)void sync()});
   setInterval(()=>{if(!document.hidden&&!dialog.open&&key)void sync()},60000);
   if(!watchInvitation())void sync();
-  return {act,cards};
+  return {act,cards,forPlace,summary,mapFor};
 })();

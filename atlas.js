@@ -66,11 +66,11 @@ function atlas(places, requestedRegion) {
       (overview ? icon('next') : '') + '</span></button>';
   }).join('');
   const city = illustrations[region].name;
-  const label = !places.length ? '点插画看地标' : overview ? '关西 · 点城市展开' : city + ' · 区域示意';
+  const label = !places.length ? '点插画看地标' : overview ? '关西 · 点城市展开' : '';
   const back = regions.length > 1 && !overview ? '<button class="map-back" data-zoom-region="">' +
     icon('next')+'全部城市</button>' : '';
   return '<div class="atlas '+region+'" role="region" aria-label="'+city+'插画地图">' +
     '<button class="painted-map" data-art-region="'+region+'" aria-label="放大'+city+'插画地图" aria-haspopup="dialog">' +
       '<img src="assets/'+region+'-map.webp" width="768" height="512" alt="">' + icon('enlarge') + '</button>' +
-    pins + '</div><div class="map-caption">' + (back || label) + '</div>';
+    pins + '</div>' + (back || label ? '<div class="map-caption">' + (back || label) + '</div>' : '');
 }
