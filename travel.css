@@ -29,13 +29,12 @@ a{color:inherit}
 main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 /* City and food art uses a 3 × 3 sheet. */
 .art{display:block;aspect-ratio:1;flex:none;background-repeat:no-repeat;background-size:300% 300%;mix-blend-mode:multiply}
-/* Keep the approved A and D drawings. B and C have their own wide illustration. */
-.friends{background-image:url("assets/friends.webp?v=ad2");background-size:200% 200%}
-.friends[data-friend=A]{background-position:0 0;translate:-5% 0}
-.friends[data-friend=D]{background-position:100% 100%}
-.friends:is([data-friend=B],[data-friend=C]){background-image:url("assets/sylvia-tony.webp");background-size:200% auto}
-.friends[data-friend=B]{background-position:4% 50%}
-.friends[data-friend=C]{background-size:218% auto;background-position:94.5% 30%}
+/* Four individually positioned heads in a 2 × 2 illustration. */
+.friends{background-image:url("assets/friends.webp?v=flat6");background-size:200% 200%}
+.friends[data-friend=A]{background-position:0 0;translate:-3% -2%}
+.friends[data-friend=B]{background-position:100% 0;translate:3% -1%}
+.friends[data-friend=C]{background-position:0 100%;translate:-4% 0}
+.friends[data-friend=D]{background-position:100% 100%;translate:2% 0}
 .spots{background-image:url("assets/spots.webp")}
 .scene{--headroom:clamp(88px,10vw,111px);position:relative;display:flex;justify-content:center;align-items:center;padding:var(--headroom) 0 clamp(24px,3vw,36px);gap:6%}
 .scene[data-size="2"]{gap:10%}
