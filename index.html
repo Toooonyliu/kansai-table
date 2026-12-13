@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp?v=cutpaper7" as="image">
-<link rel="stylesheet" href="travel.css?v=planner2">
+<link rel="stylesheet" href="travel.css?v=weather1">
 </head>
 <body>
 <header class="topbar">
@@ -369,6 +369,112 @@ function stopsFor(day) {
   return stops;
 }
 
+// JMA station daily normals (1991–2020), [low, high] °C. Never infer a sky condition from them.
+const climate = {
+  '2026-12-30':{osaka:[3.8,10.6]},
+  '2026-12-31':{osaka:[3.7,10.5]},
+  '2027-01-01':{osaka:[3.6,10.4]},
+  '2027-01-02':{osaka:[3.5,10.3],kobe:[3.8,10.2]},
+  '2027-01-03':{himeji:[0.6,10.2],kobe:[3.7,10.1]},
+  '2027-01-04':{kobe:[3.7,10.0],tokyo:[1.6,10.3]},
+  '2027-01-05':{tokyo:[1.6,10.2]},
+  '2027-01-06':{tokyo:[1.5,10.2]}
+};
+const stations={osaka:[34.69,135.5,62,47772],kobe:[34.69,135.19,63,47770],himeji:[34.83,134.69,63,47769],tokyo:[35.68,139.76,44,47662]};
+const forecasts=new Map();
+let nextWeatherCheck=0, weatherError=false;
+const japanDate=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+function sky(code){
+  if(code===0) return ['晴','sun'];
+  if(code===1||code===2) return [code===1?'晴间多云':'多云','part'];
+  if(code===3) return ['阴','cloud'];
+  if([45,48].includes(code)) return ['雾','fog'];
+  if([51,53,55].includes(code)) return ['毛毛雨','rain'];
+  if([56,57,66,67].includes(code)) return ['冻雨','rain'];
+  if([61,63,65].includes(code)) return [code===61?'小雨':code===63?'中雨':'大雨','rain'];
+  if([80,81,82].includes(code)) return ['阵雨','rain'];
+  if([71,73,75,77,85,86].includes(code)) return ['降雪','snow'];
+  if([95,96,99].includes(code)) return ['雷雨','storm'];
+  return ['天气待更新','temp'];
+}
+function weatherArt(type){
+  const sun='<path d="M20 2v4m0 28v4M2 20h4m28 0h4M7 7l3 3m20 20 3 3M7 33l3-3m20-20 3-3" stroke="#dd8b32" stroke-width="3" stroke-linecap="round"/><path fill="#ffc44f" d="M32 20Q32 32 20 32T8 20Q8 9 20 8T32 20"/>';
+  const cloud='<path fill="#9bbad6" d="M9 28C-1 27 1 14 10 14C13 2 30 5 30 16C40 14 42 28 31 28Z"/>';
+  const mask={
+    temp:'<path d="M20 27V8" stroke="#abc7d8" stroke-width="13" stroke-linecap="round"/><path d="M20 28V9" stroke="white" stroke-width="6" stroke-linecap="round"/><circle cx="20" cy="29" r="9" fill="#abc7d8"/><path d="M20 29V17" stroke="#ed7955" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="29" r="6" fill="#ed7955"/><path d="M30 9h6m-6 6h4m-4 6h6" stroke="#527590" stroke-width="2"/>',
+    sun,cloud,part:'<g transform="translate(1 0) scale(.72)">'+sun+'</g><g transform="translate(3 9) scale(.96)">'+cloud+'</g>',
+    rain:cloud+'<path d="M12 31l-2 5m11-5-2 6m11-6-2 5" stroke="#4988c9" stroke-width="3" stroke-linecap="round"/>',
+    fog:cloud+'<path d="M6 32h24M12 37h22" stroke="#8195a6" stroke-width="2"/>',
+    storm:cloud+'<path fill="#edaa2d" d="M20 19h8l-6 9h5L14 40l4-10h-5Z"/>',
+    snow:cloud+'<g fill="#5d95bc"><circle cx="10" cy="33" r="2.5"/><circle cx="20" cy="36" r="2.5"/><circle cx="30" cy="33" r="2.5"/></g>'
+  };
+  return '<svg viewBox="0 0 40 40" aria-hidden="true">'+mask[type]+'</svg>';
+}
+function weatherLine(date,region){
+  const today=japanDate(), past=date<today;
+  const entry=forecasts.get(date+region);
+  const live=!past && entry && entry.until>Date.now();
+  const [lo,hi]=live?[Math.round(entry.lo),Math.round(entry.hi)]:climate[date][region];
+  const [label,type]=live?sky(entry.code):['常年参考','temp'];
+  const [,,pref,station]=stations[region];
+  const source=live?'https://open-meteo.com/':'https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_d.php?block_no='+station+'&amp;month='+Number(date.slice(5,7))+'&amp;prec_no='+pref;
+  const note=live?'Open-Meteo'+(Number.isFinite(entry.rain)?' · 降水 '+entry.rain+'%':''):
+    '气象厅 · '+(past?'历年同期':Date.parse(date)-Date.parse(today)>15*86400000?'预报未出':weatherError?'预报暂不可用':'预报待更新');
+  return '<div class="wx-line">'+weatherArt(type)+'<div><strong>'+scenes[region].name+' · '+label+'</strong>'+
+    '<a href="'+source+'" target="_blank" rel="noopener noreferrer">'+note+'</a></div>'+
+    '<div class="wx-degrees"><b>↑'+hi+'°C</b><b>↓'+lo+'°C</b></div></div>';
+}
+function weatherPanel(day){
+  const regions=day.id===splitDate?[activeRegion(day)]:Object.keys(climate[day.id]);
+  return regions.map(r=>weatherLine(day.id,r)).join('')+
+    '<button class="wx-more" data-weather-all>8 天天气 '+icon('next')+'</button>';
+}
+function allWeather(){
+  return '<h2 id="detail-title">行程天气</h2><p>日本当地时间 · 最高 / 最低气温（℃）</p>'+
+    '<p>常年参考为日本气象厅 1991–2020 年同期平均值，预报可用后自动替换。</p>'+
+    days.map(d=>'<section class="wx-day"><h3>'+shortDate(d.id)+'　周'+d.weekday+'</h3>'+
+      Object.keys(climate[d.id]).map(r=>weatherLine(d.id,r)).join('')+'</section>').join('');
+}
+function paintWeather(){
+  const panel=document.getElementById('day-weather');
+  if(page==='itinerary' && panel) panel.innerHTML=weatherPanel(currentDay());
+  if(dialog.open && detailContent.querySelector('.wx-day')) detailContent.innerHTML=allWeather();
+}
+async function refreshWeather(){
+  if(typeof window==='undefined'||document.hidden||page!=='itinerary'||Date.now()<nextWeatherCheck) return;
+  const today=japanDate();
+  if(!days.some(d=>d.id>=today && Date.parse(d.id)-Date.parse(today)<=15*86400000)) return;
+  nextWeatherCheck=Date.now()+300000;
+  const regions=Object.keys(stations);
+  const query=new URLSearchParams({latitude:regions.map(r=>stations[r][0]).join(','),longitude:regions.map(r=>stations[r][1]).join(','),
+    timezone:'Asia/Tokyo',forecast_days:'16',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'});
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
+  try{
+    const res=await fetch('https://api.open-meteo.com/v1/forecast?'+query,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!res.ok) throw Error();
+    const payload=await res.json();
+    let count=0;
+    regions.forEach((region,i)=>{
+      const data=payload[i]?.daily;
+      if(!Array.isArray(data?.time)) return;
+      data.time.forEach((date,j)=>{
+        if(!climate[date]?.[region]) return;
+        const lo=data.temperature_2m_min?.[j],hi=data.temperature_2m_max?.[j];
+        if(!Number.isFinite(lo)||!Number.isFinite(hi)) return;
+        forecasts.set(date+region,{lo,hi,code:data.weather_code?.[j],rain:data.precipitation_probability_max?.[j],until:Date.now()+3600000});
+        count++;
+      });
+    });
+    weatherError=!count;
+    if(count) nextWeatherCheck=Date.now()+1800000;
+  }catch{weatherError=true}
+  finally{clearTimeout(timer);paintWeather()}
+}
+if(typeof window!=='undefined' && typeof window.setInterval==='function'){
+  window.setInterval(refreshWeather,300000);
+  document.addEventListener('visibilitychange',refreshWeather);
+}
+
 function itinerary() {
   const day = currentDay();
   const region = activeRegion(day);
@@ -386,6 +492,7 @@ function itinerary() {
     '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityIcon(region) +
     '<h1 tabindex="-1">'+ day.theme + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
     (day.id === splitDate ? periodPicker() : '') +
+    '<section id="day-weather" aria-label="当天天气">'+weatherPanel(day)+'</section>' +
     (places.length ? mapDeck(places,tickets) : freeDay(day,region,!!tickets)+tickets) + plannedDay(day) + '<div class="route-links">' +
     '<button class="action primary" data-book="add">' + icon('ticket') + '添加预约</button>' +
     (region === 'tokyo' ? outLink('https://www.google.com/maps/search/?api=1&query=Tokyo%2CJapan','Google Maps','map') : '<button class="action" data-page="map">' + icon('map') +
@@ -1038,6 +1145,7 @@ function render() {
   }
   document.getElementById('privacy').innerHTML = icon('ticket') + '预约簿';
   main.innerHTML = renderers[page]();
+  void refreshWeather();
   if (page === 'explore') renderExploreList();
   if (document.querySelector('#leaflet-map')) setupMap();
 }
@@ -1066,6 +1174,7 @@ document.addEventListener('click', event => {
   }
   if (!button) return;
   const data = button.dataset;
+  if (data.weatherAll!==undefined) return sheetContent(allWeather());
   if (data.singlePlace!==undefined) return showSinglePlace();
   if (data.mode) {shelf.mode=data.mode;render();return}
   if (data.likePlace) {
