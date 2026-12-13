@@ -192,7 +192,7 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .cover .art{width:clamp(120px,20vw,185px);transition:transform .2s}
 .restaurant-main:hover .art{transform:rotate(-4deg)}
 .restaurant-copy h3{font-size:19px;line-height:1.2;margin:6px 0}
-.restaurant-copy p,.collection-row small,.collection-form-note,.list-places a small{font-size:12px;color:var(--muted);line-height:1.5}
+.restaurant-copy p,.collection-row small,.collection-form-note{font-size:12px;color:var(--muted);line-height:1.5}
 .heart,.close{border-color:var(--rule);width:42px;height:42px;padding:0}
 .heart{position:absolute;right:12px;top:12px}
 .heart[aria-pressed=true],.action[aria-pressed=true]{color:var(--tomato)}
@@ -206,13 +206,22 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .collection-row>a{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none}
 .collection-row strong{display:block;font-size:14px;overflow-wrap:anywhere}
 .collection-row .action{flex:none}
-.list-places{border-top:1px solid var(--rule);margin-top:8px;padding-top:7px}
-.list-places summary{cursor:pointer;min-height:36px;display:list-item;padding-block:7px;font-size:13px;font-weight:600}
-.list-places ul{list-style:none;padding:0;margin:0}
-.list-places li+li{border-top:1px solid var(--rule)}
-.list-places a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding-block:6px;text-decoration:none;font-size:13px;overflow-wrap:anywhere}
-.list-places a small{display:block;margin-top:2px}
-.list-places .icon{width:15px;height:15px;color:var(--blue)}
+.places{background-image:url("assets/places.webp")}
+.place-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin-top:12px}
+.place-card{display:flex;align-items:center;text-align:left;gap:12px;min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.35}
+.place-grid .place-card{border:1px solid var(--rule);border-radius:16px;padding:12px}
+.place-card .art{width:clamp(50px,16vw,72px)}
+.place-card strong{display:block;font-size:16px}
+.place-card small{display:block;font-size:12px;margin-top:5px;color:var(--muted)}
+.place-card>span:last-child{margin-left:auto;color:var(--blue);font-size:22px}
+.place-card:hover strong{color:var(--blue)}
+.place-view{text-align:center;overflow-wrap:anywhere}
+.place-view .art{width:112px;margin:-20px auto 14px}
+.place-view address{font-size:16px;line-height:1.55;font-style:normal;margin-top:14px;user-select:text}
+.place-view .sheet-actions{justify-content:center;margin:18px auto 10px}
+.place-editor{margin-top:14px;border-top:1px solid var(--rule)}
+.place-editor summary{padding:16px 0;cursor:pointer;font-size:14px;font-weight:600}
+
 /* Detail and import sheets */
 dialog{padding:0;border:1px solid var(--rule);border-radius:22px;color:var(--ink);background:white;width:min(100%,530px);max-width:none;margin:auto;max-height:88dvh;overscroll-behavior:contain}
 dialog::backdrop{background:#1f1f1e80}
