@@ -129,7 +129,7 @@ window.Nearby = (() => {
   function points(model, origin) {
     const list = model.endpoints.map(p => {
       const prefix = p.stay ? '住宿 · ' : model.booked.has(p.id) ? '预约 · ' : model.chosen.has(p.id) ? '已选 · ' : '';
-      return [p.id, prefix + p.name];
+      return [p.id, prefix + (p.short || p.name)];
     });
     const starts = [...list];
     if (origin && !starts.some(([id]) => id === origin.id)) starts.unshift([origin.id, origin.name]);
@@ -173,6 +173,9 @@ window.Nearby = (() => {
     if(state.compact && state.mode==='all' && !state.category && !state.minutes)return '';
     const limit = state.compact ? 3 : 6;
     const shown = state.expanded ? results : results.slice(0, limit);
+    if (!state.model.scope.length && state.model.stays.length) {
+      return '<p class="near-empty">本区暂无推荐地点。点酒店图标可查看地址和导航。</p>';
+    }
     if (!state.model.scope.length)return '<p class="near-empty">本区暂无推荐地点，可在收藏页导入带坐标的清单。</p>';
     if (!results.length) return '<p class="near-empty">暂无相符地点。<button type="button" data-near="reset">查看全区</button></p>';
     const toggle = results.length > limit ? '<button type="button" class="near-more" data-near="more" aria-expanded="' +
@@ -336,7 +339,11 @@ window.Nearby = (() => {
     let group;
     if (!state.picking) {
       if (origin) group = [origin, ...display];
-      else if (state.category || state.minutes) group = display.length ? display : endpoints;
+      else if (state.category || state.minutes) {
+        // Keep the local hotel in view without zooming out to the whole trip.
+        const cities = new Set(display.map(p => p.city));
+        group = display.length ? [...display, ...stays.filter(p => cities.has(p.city))] : endpoints;
+      }
       else if (state.model.defaultCity) group = places.filter(p=>p.city===state.model.defaultCity);
     }
     TripMap.mount({

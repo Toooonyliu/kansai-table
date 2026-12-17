@@ -33,7 +33,16 @@ window.TripMap = (() => {
     #street-map .is-stay {--ring: #795182}
     #nearby-panel .near-key .near-stay::before {background: #795182; border-color: #795182}
     #street-map .is-stay .trip-tick {border-radius: 6px; height: 19px; min-width: 19px}
-    #street-map .is-stay .trip-caption {background: #fff8ff; border: 1px solid #79518266}
+    #street-map .is-stay .trip-caption {background: #fff8ff; border: 1px solid #79518266; max-width: 98px}
+    #street-map .stay-art {display:block; width:100%; height:100%; max-width:none; object-fit:contain}
+    #street-map .stay-leader {
+      position:absolute; height:2px; background:var(--ring); box-shadow:0 0 0 1px #fff;
+      transform-origin:0 50%; pointer-events:none;
+    }
+    #street-map .stay-leader::before {
+      content:""; position:absolute; top:-2px; left:-3px; border-radius:50%;
+      width:6px; height:6px; background:var(--ring); box-shadow:0 0 0 1px #fff;
+    }
     #street-map .trip-choices .is-stay small {color: var(--ring)}
     #street-map .trip-stamp-art {width: 100%; height: 100%}
     #street-map .trip-stamp::before {
@@ -359,7 +368,7 @@ window.TripMap = (() => {
     const art = document.createElement('span');
     art.className = 'trip-art';
     art.setAttribute('aria-hidden', 'true');
-    const sprite = place.stay ? window.PaperArt?.stamp('p7') : window.PaperArt?.place(place);
+    const sprite = place.stay ? window.Stays?.art?.(place.id) : window.PaperArt?.place(place);
     art.innerHTML = sprite || '<span class="trip-plain-pin"></span>';
     return art;
   }
@@ -375,7 +384,7 @@ window.TripMap = (() => {
       name.className = 'trip-name';
       name.textContent = place.name;
       const status = document.createElement('small');
-      status.textContent = [place.area, markFor(state, place).text].filter(Boolean).join(' · ');
+      status.textContent = (place.stay && place.address) || [place.area, markFor(state, place).text].filter(Boolean).join(' · ');
       name.append(status);
       const link = document.createElement('span');
       link.className = 'trip-link';
@@ -403,15 +412,44 @@ window.TripMap = (() => {
   }
 
   function canLabel(cluster, clusters, labels, size) {
-    const point = cluster.point;
-    const blocked = clusters.some(other => {
-      if (other === cluster) return false;
-      const dy = other.point.y - point.y;
-      return dy >= 0 && dy < size + 20 && Math.abs(other.point.x - point.x) < 41 + size / 2;
-    });
-    if (blocked || labels.some(p => Math.abs(p.x - point.x) < 90 && Math.abs(p.y - point.y) < 21)) return false;
-    labels.push(point);
-    return true;
+    const shifts = cluster.members[0].stay && !cluster.labelShift ? [0, 24, -24] : [cluster.labelShift || 0];
+    for (const shift of shifts) {
+      const point = {x: cluster.point.x + shift, y: cluster.point.y};
+      const blocked = clusters.some(other => {
+        if (other === cluster) return false;
+        const dy = other.point.y - point.y;
+        return dy >= 0 && dy < size + 20 && Math.abs(other.point.x - point.x) < 41 + size / 2;
+      });
+      if (blocked || labels.some(p => Math.abs(p.x - point.x) < 90 && Math.abs(p.y - point.y) < 21)) continue;
+      cluster.labelShift = shift;
+      labels.push(point);
+      return true;
+    }
+    return false;
+  }
+
+  // A hotel must stay tappable even at a citywide zoom. Move only the drawn
+  // icon when necessary. A leader marks the real position used for directions.
+  function separateHotels(map, clusters, size) {
+    const {x: width, y: height} = map.getSize();
+    for (const hotel of clusters.filter(c => c.members[0].stay)) {
+      const {x, y} = map.latLngToContainerPoint(hotel.members[0].coords);
+      // On a day trip the overnight city can be far outside the initial bounds.
+      if (x < 0 || x > width || y < 0 || y > height) continue;
+      const step = size + 14;
+      const right = Math.min(step, width - x - size/2 - 6);
+      const left = Math.max(-step, size/2 + 6 - x);
+      const up = Math.max(-step, size - y);
+      for (const [dx, dy] of [[0,0], [right,0], [left,0], [0,step], [0,up], [right,up], [left,up], [right,step], [left,step]]) {
+        if ((dx || dy) && (x+dx < 0 || x+dx > width || y+dy < size || y+dy > height-24)) continue;
+        const point = {x:hotel.point.x + dx, y:hotel.point.y + dy};
+        if (clusters.some(c => c !== hotel && Math.abs(c.point.x - point.x) < size &&
+          Math.abs(c.point.y - point.y) < size)) continue;
+        const labelShift = Math.max(48 - x - dx, Math.min(0, width - x - dx - 48));
+        Object.assign(hotel, {point, dx, dy, labelShift});
+        break;
+      }
+    }
   }
 
   function renderStamps(state, L) {
@@ -431,17 +469,27 @@ window.TripMap = (() => {
     // Keep the stamp anchored to a real place, even when it represents a group.
     for (const place of ordered) {
       const point = map.project(place.coords);
-      const nearby = clusters.find(cluster => point.distanceTo(cluster.point) < stampSize * .86);
+      const nearby = !place.stay && clusters.find(cluster =>
+        !cluster.members[0].stay && point.distanceTo(cluster.point) < stampSize * .86);
       if (nearby) nearby.members.push(place);
       else clusters.push({point, members: [place]});
     }
+    separateHotels(map, clusters, stampSize);
     const labels = [];
     for (const cluster of clusters) {
-      const {members} = cluster;
+      const {members, dx = 0, dy = 0} = cluster;
       const first = members[0];
       const {theme, badge, text} = markFor(state, first);
       const stamp = document.createElement('div');
       stamp.className = 'trip-stamp-art';
+      const anchor = [stampSize/2 - dx, stampSize - 3 - dy];
+      if (dx || dy) {
+        const line = document.createElement('span');
+        line.className = 'stay-leader';
+        const rise = dy + 3 - stampSize/2;
+        line.style.cssText = `left:${anchor[0]}px;top:${anchor[1]-1}px;width:${Math.hypot(dx, rise)}px;transform:rotate(${Math.atan2(rise, dx)}rad)`;
+        stamp.append(line);
+      }
       const illustration = artFor(first);
       stamp.append(illustration);
       if (members.length > 1) {
@@ -459,7 +507,8 @@ window.TripMap = (() => {
       if (canLabel(cluster, clusters, labels, stampSize)) {
         const caption = document.createElement('span');
         caption.className = 'trip-caption';
-        caption.textContent = first.name.split(' · ')[0].replace('Shibaken シバケン','Shibaken').replace('とっとっと 难波千日前店','とっとっと');
+        if (cluster.labelShift) caption.style.marginLeft = cluster.labelShift + 'px';
+        caption.textContent = first.short || first.name.split(' · ')[0].replace('Shibaken シバケン','Shibaken').replace('とっとっと 难波千日前店','とっとっと');
         stamp.append(caption);
       }
       const title = members.length === 1 ? first.name : first.name + ' 等 ' + members.length + ' 个地点';
@@ -467,12 +516,13 @@ window.TripMap = (() => {
         title, riseOnHover: true, zIndexOffset: (4 - priority(first)) * 50,
         icon: L.divIcon({
           className: 'trip-stamp ' + theme, iconSize: [stampSize, stampSize],
-          iconAnchor: [stampSize/2, stampSize - 3], html: stamp
+          iconAnchor: anchor, html: stamp
         })
       }).addTo(layer);
       marker.getElement().setAttribute('aria-label', title + ' · ' + text);
       marker.on('click', () => {
         if (options.onOrigin) return options.onOrigin([...first.coords], first);
+        if (first.stay) return options.onPick(first.id);
         if (members.length === 1) return popup(state, members, first.coords);
         // Different activities can have identical coordinates, e.g. a sunrise
         // event and its observatory. Further zoom cannot separate those.

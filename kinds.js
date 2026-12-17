@@ -3,6 +3,7 @@ window.PlaceKind = (() => {
   'use strict';
 
   const artById = {
+    'atago-tokyo':'p5', 'toranomon-cafe':'p2', 'azabudai-hills':'h3', 'tokyo-tower':'h2', 'tokyo-garden':'p8',
     shibaken:'s3', tables:'d9', 'tottotto-namba':'d10', setsugetsuka:'s5', ishida:'s6',
     fukutaro:'d0', 'mimiu-honmachi':'d1', 'hanshin-ikayaki':'d2', 'daruma-dotonbori':'d3',
     'citybakery-nakanoshima':'d4', 'sala-motomachi':'d5', 'grill-ippei-shinkaichi':'d6',
@@ -27,7 +28,7 @@ window.PlaceKind = (() => {
   function guideMatch(name) {
     const key = compact(name);
     if (key.length < 2) return undefined;
-    const guides = [window.scenery,window.dining,window.food,window.lifestyle,window.culture].flatMap(rows => rows || []);
+    const guides = [window.tokyoGuide,window.scenery,window.dining,window.food,window.lifestyle,window.culture].flatMap(rows => rows || []);
     return guides.find(place => [place.name,place.ja].some(label => compact(label) === key));
   }
 

@@ -6,7 +6,7 @@ window.Field = (() => {
     寺社:['神社寺院',0], 高空:['高空观景',1], 逛店:['特色店铺',2], 茶咖:['咖啡下午茶',3],
     餐饮:['餐厅酒吧',4], 公园:['公园散步',5], 限定:['跨年限定',6], 观光:['街拍观光',7]
   };
-  const locations = [window.culture,window.scenery,window.lifestyle,window.dining,window.food]
+  const locations = [window.culture,window.scenery,window.lifestyle,window.dining,window.food,window.tokyoGuide]
     .flatMap(group=>group || []).map(p=>({...p,art:PaperArt.ref(p)}));
   const byId = new Map(locations.map(p=>[p.id,p]));
   const places = () => locations;
@@ -19,7 +19,7 @@ window.Field = (() => {
   const chosen = day => locations.filter(p=>day ? decision(p.id,day)==='go' :
     Object.values(prefs).some(group=>group[p.id]?.status==='go')).map(p=>p.id);
   const booked = day => (day ? stopsFor(day) : restaurants).filter(p=>p.kind).map(p=>p.id);
-  const menu = [['all','全部日期'], ...days.slice(0,6).map(d=>[d.id,shortDate(d.id)+' '+d.city.split(' ')[0]])];
+  const menu = [['all','全部日期'], ...slots];
   const imported = () => !!bookings?.size;
   const partyInfo = p => placesById.get(p.id)?.kind ? linkedBooking(placesById.get(p.id)) || bookings?.get(p.id) : null;
   const statusText = {go:'决定去',skip:'这天跳过',maybe:'当天备选'};
@@ -43,7 +43,9 @@ window.Field = (() => {
     '1/1':['sunrise','tenmangu','hozenji','shitennoji'],
     '1/2':['minatogawa','meriken','port-tower','sone'],
     '1/3':['castle','engyoji','kokoen','maneki-ekisoba-piole'],
-    '1/4':['nishimura','kitano','meriken','sala-motomachi']
+    '1/4':['nishimura','kitano','meriken','sala-motomachi'],
+    '1/5':['atago-tokyo','azabudai-hills','tokyo-tower'],
+    '1/6':['toranomon-cafe','tokyo-garden','atago-tokyo']
   };
   let filterDay=selectedDay, area='', category='';
   const browseDay = () => days.find(d=>d.id===filterDay);
@@ -80,13 +82,13 @@ window.Field = (() => {
   const grid = list => '<div class="field-grid">'+list.map(p=>card(p)).join('')+'</div>';
   const section = (name,action='')=>'<div class="section-head field-title"><h2>'+e(name)+'</h2>'+action+'</div>';
   function useDay(d) {
-    filterDay=d && cities(d)[0]!=='东京'?d.id:'all';
+    filterDay=d?.id || 'all';
     area='';category='';
     explore={query:'',region:'all',savedOnly:false};
   }
   function useMap(date,region){
     useDay(days.find(day=>day.id===date));
-    if(date==='all'&&region!=='tokyo')explore.region=region;
+    if(date==='all')explore.region=region;
   }
   function setMapContext(){
     mapDay=filterDay;
@@ -102,12 +104,12 @@ window.Field = (() => {
     return selectOptions([['','全部街区'],...[...new Set(directory().map(p=>p.area))].map(a=>[a,a])],area);
   }
   function explorePage(){
-    return heading('探索关西','')+
+    return heading('探索关西与东京','')+
       '<div class="field-interests">'+Object.entries(interests).map(([k,[name,id]])=>
       '<button data-cat="'+k+'" aria-pressed="'+(k===category)+'">'+PaperArt.group(k)+name+'</button>').join('')+'</div>'+
-      '<label class="searchbox">'+icon('search')+'<input type="search" class="field search" id="search" value="'+e(explore.query)+'" placeholder="找地点、料理、街区或活动" aria-label="搜索关西地点"></label>'+
-      '<div class="field-filters"><select class="field" id="field-day" aria-label="探索日期">'+selectOptions(menu,filterDay)+'</select>'+
-      '<select class="field" id="field-city" aria-label="探索城市">'+selectOptions(cityOptions.filter(([k])=>k!=='tokyo'),explore.region)+'</select>'+
+      '<label class="searchbox">'+icon('search')+'<input type="search" class="field search" id="search" value="'+e(explore.query)+'" placeholder="找地点、料理、街区或活动" aria-label="搜索地点"></label>'+
+      '<div class="field-filters"><select class="field" id="field-day" aria-label="探索日期">'+selectOptions(menu,filterDay===splitDate?dateSlot(browseDay()):filterDay)+'</select>'+
+      '<select class="field" id="field-city" aria-label="探索城市">'+selectOptions(cityOptions,explore.region)+'</select>'+
       '<select class="field" id="field-area" aria-label="探索街区">'+areaOptions()+'</select></div>'+
       '<div class="field-row"><button class="pill" data-saved aria-pressed="'+explore.savedOnly+'">'+icon('heart')+'只看收藏</button>'+
       '<button class="minor" data-compare>初诣去哪儿？</button><button class="minor" data-field-all>显示全部</button></div>'+
@@ -234,7 +236,8 @@ window.Field = (() => {
     const head=section('当天预约',actions);
     const own = locations.filter(p=>decision(p.id,day)==='go');
     const options = locations.filter(p=>decision(p.id,day)==='maybe');
-    const picked=(priorities[shortDate(day.id)]||[]).map(id=>byId.get(id)).filter(p=>p&&!decision(p.id,day)&&!reason(p,day));
+    const ideas=isEvening(day)?['tokyo-tower','azabudai-hills']:priorities[shortDate(day.id)]||[];
+    const picked=ideas.map(id=>byId.get(id)).filter(p=>p&&!decision(p.id,day)&&!reason(p,day));
     const suggestions=[...options,...picked].slice(0,Math.max(3,options.length));
     const highlight=own.length?section('已决定去')+grid(own):'';
     const note=day.id===splitDate && region==='kobe'?'<p class="transfer-note">四人一起吃午餐，之后大海和 Tony 前往东京。</p>':'';
@@ -294,7 +297,12 @@ window.Field = (() => {
     }
     if(f.id==='field-area'){area=f.value;paint();}
     if(f.id==='field-day'||f.id==='field-city') {
-      if(f.id==='field-day'){filterDay=f.value;explore.region='all';}
+      if(f.id==='field-day'){
+        const [date,part]=f.value.split('_');
+        filterDay=date;
+        if(part)period=part;
+        explore.region='all';
+      }
       else {explore.region=f.value;filterDay='all';}
       area='';render();
     }

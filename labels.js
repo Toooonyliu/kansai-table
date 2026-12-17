@@ -1,5 +1,12 @@
 // Two distinctive labels for each guide entry, drawn from its existing details.
 window.TagNotes = {
+  // Tokyo, near Toranomon
+  'atago-tokyo':['出世石阶','山顶神社'],
+  'toranomon-cafe':['当季蛋糕','果挞配茶'],
+  'azabudai-hills':['设计家居','买手店'],
+  'tokyo-tower':['铁塔街拍','150 米夜景'],
+  'tokyo-garden':['林间小瀑布','塔下散步'],
+
   // Reservation venues
   shibaken: ['厚切炸里脊', '日本品牌猪'],
   tables: ['现烤松饼', '酒店咖啡厅'],

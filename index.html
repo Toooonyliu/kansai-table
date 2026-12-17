@@ -7,17 +7,17 @@
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp?v=cutpaper7" as="image">
-<link rel="stylesheet" href="travel.css?v=flight19">
+<link rel="stylesheet" href="travel.css?v=inn20">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" id="leaflet"></script>
-<link rel="stylesheet" href="travellers.css?v=flight19">
-<link rel="stylesheet" href="field.css?v=flight19">
-<link rel="stylesheet" href="nearby.css?v=flight19">
-<link rel="stylesheet" href="ballot.css?v=flight19">
-<link rel="stylesheet" href="budget.css?v=flight19">
-<link rel="stylesheet" href="canal.css?v=flight19">
+<link rel="stylesheet" href="travellers.css?v=inn20">
+<link rel="stylesheet" href="field.css?v=inn20">
+<link rel="stylesheet" href="nearby.css?v=inn20">
+<link rel="stylesheet" href="ballot.css?v=inn20">
+<link rel="stylesheet" href="budget.css?v=inn20">
+<link rel="stylesheet" href="canal.css?v=inn20">
 <link rel="preload" href="osaka.webp" as="image">
-<link rel="stylesheet" href="stays.css?v=flight19">
+<link rel="stylesheet" href="stays.css?v=inn20">
 </head>
 <body>
 <header class="topbar">
@@ -462,8 +462,8 @@ function itinerary() {
     '"><small>周' + item.weekday + '</small><strong>' + shortDate(item.id) + '</strong></button>'
   ).join('');
   const places = stopsFor(day);
-  const exploreButton = region !== 'tokyo' ? '<button class="action explore-link" data-guide-food="' + region +
-    '">' + icon('compass') + '探索关西</button>' : '';
+  const exploreButton = '<button class="action explore-link" data-guide-food="' + region +
+    '">' + icon('compass') + '探索'+scenes[region].name+'</button>';
   const tickets = globalThis.sharedBook?.cards(day.id,day.id === splitDate ? period : '', 'all', places) || '';
   return Postcard.show(day) + cityScene(day) +
     '<section class="itinerary" aria-label="按日期查看行程">' +
@@ -473,7 +473,7 @@ function itinerary() {
     Field.home(day,places,tickets) + plannedDay(day) + '<div class="route-links">' +
     '<button class="action primary" data-budget>' + icon('wallet') + '餐饮预算</button>' +
     (bookings?'<button class="action" data-book="add">'+icon('ticket')+'添加预约</button>':'') +
-    (region === 'tokyo' ? outLink('https://www.google.com/maps/search/?api=1&query=Tokyo%2CJapan','Google Maps','map') : '<button class="action" data-page="map">' + icon('map') +
+    ('<button class="action" data-page="map">' + icon('map') +
       (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '<button class="action" data-page="collection">'+icon('heart')+'从收藏选店</button></div></section>';
 }
 
@@ -568,7 +568,7 @@ function clearBookings() {
   remembered = false;
   dialog.close();
   render();
-  showToast(saved ? '餐厅预约已隐藏，住宿可在「全部住宿」中清除' : '已隐藏，请清除此网站的浏览数据');
+  showToast(saved ? '餐厅预约已隐藏，民宿订单可在「全部住宿」中清除' : '已隐藏，请清除此网站的浏览数据');
 }
 
 function sheetContent(html) {
@@ -582,7 +582,7 @@ function showPrivacy(update = false,staysOnly = false) {
   if (!bookings || update) {
     const action = staysOnly ? '导入住宿' : bookings ? '更新预约' : '导入预约';
     const memo=staysOnly ? Stays.remembered() : remembered;
-    const statement=staysOnly ? '选择本次旅行的住宿 JSON 文件。只更新住宿，不会改动餐厅预约。' :
+    const statement=staysOnly ? '选择本次旅行的住宿 JSON 文件，在本机解锁大阪民宿订单。酒店信息已公开，餐厅预约不受影响。' :
       '支持本次旅行的餐厅预约、住宿或合并 JSON 文件。文件和附件只在本机读取。';
     sheetContent('<h2 id="detail-title">'+action+'</h2><p>'+statement+'</p>' +
       '<form id="import-orders" '+(staysOnly?'data-stays-only':'')+' class="collection-form private-form"><label>预约文件<input class="field" type="file" name="orders" required accept=".json,application/json"></label>' +
@@ -657,7 +657,7 @@ async function saveForm(form) {
       if (remember && !remembered) writeLocal(bookingKey,null);
       dialog.close();
       render();
-      const summary=parsed.size+' 笔预约'+(stays?'、'+stays.length+' 段住宿':'');
+      const summary=parsed.size+' 笔预约'+(stays?'及民宿信息':'');
       showToast('已导入 '+summary+(remembered&&(!stays||Stays.remembered())?'，已保存到本机':remember?'，请检查存储空间':'，仅本次有效'));
     } else {
       const id = form.dataset.order;
@@ -1371,25 +1371,26 @@ dialog.addEventListener('close', () => {
 });
 
 </script>
-<script src="travellers.js?v=flight19"></script>
-<script src="culture.js?v=flight19"></script>
-<script src="scenery.js?v=flight19"></script>
-<script src="lifestyle.js?v=flight19"></script>
-<script src="food.js?v=flight19"></script>
-<script src="dining.js?v=flight19"></script>
-<script src="photos.js?v=flight19"></script>
-<script src="labels.js?v=flight19"></script>
-<script src="kinds.js?v=flight19"></script>
-<script src="paper.js?v=flight19"></script>
-<script src="postcard.js?v=flight19"></script>
-<script src="stays.js?v=flight19"></script>
-<script src="decoder.js?v=flight19"></script>
-<script src="cartography.js?v=flight19"></script>
-<script src="map.js?v=flight19"></script>
-<script src="ballot.js?v=flight19"></script>
-<script src="budget.js?v=flight19"></script>
-<script src="field.js?v=flight19"></script>
-<script src="nearby.js?v=flight19"></script>
+<script src="travellers.js?v=inn20"></script>
+<script src="culture.js?v=inn20"></script>
+<script src="scenery.js?v=inn20"></script>
+<script src="lifestyle.js?v=inn20"></script>
+<script src="food.js?v=inn20"></script>
+<script src="dining.js?v=inn20"></script>
+<script src="photos.js?v=inn20"></script>
+<script src="tokyo.js?v=inn20"></script>
+<script src="labels.js?v=inn20"></script>
+<script src="kinds.js?v=inn20"></script>
+<script src="paper.js?v=inn20"></script>
+<script src="postcard.js?v=inn20"></script>
+<script src="stays.js?v=inn20"></script>
+<script src="decoder.js?v=inn20"></script>
+<script src="cartography.js?v=inn20"></script>
+<script src="map.js?v=inn20"></script>
+<script src="ballot.js?v=inn20"></script>
+<script src="budget.js?v=inn20"></script>
+<script src="field.js?v=inn20"></script>
+<script src="nearby.js?v=inn20"></script>
 <script>
 render();
 restoreBookings();
@@ -1398,7 +1399,7 @@ globalThis.addEventListener?.('hashchange', () => {
   if (location.hash === '#bookings') showPrivacy();
 });
 </script>
-<script src="shared.js?v=flight19"></script>
+<script src="shared.js?v=inn20"></script>
 <script>if(sharedBook.personal().length)render()</script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -1,7 +1,7 @@
 // One illustrated object per venue. List rows, map markers, tickets and the
 // interest chooser all use the same cell. Nothing here is a booking or a fee.
 window.PaperArt = (() => {
-  const sheets = {s:['clear.webp',3],p:['generic.webp',3],
+  const sheets = {h:['hotels.webp',2],s:['clear.webp',3],p:['generic.webp',3],
     d:['dishes.webp',4],o:['objects.webp',4],l:['sights.webp',4]};
   const lookup=PlaceKind.artById;
   const groups={寺社:'s7',高空:'o14',逛店:'l15',茶咖:'s4',餐饮:'s3',公园:'p8',限定:'o11',观光:'o10'};
