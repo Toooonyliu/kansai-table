@@ -3,22 +3,17 @@
 .wrap{max-width:1016px}
 .visually-hidden{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .topline{display:flex;align-items:center;justify-content:space-between;padding-top:15px;padding-bottom:13px}
-.brand{text-align:left;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 9px}
-.rice-mark{display:block;grid-row:1/3;width:clamp(44px,12vw,56px);height:auto}
+.brand{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .brand strong{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:clamp(23px,5.9vw,29px);line-height:1.1;letter-spacing:.025em;font-weight:800}
 .brand small{font-weight:500;letter-spacing:0;font-size:11px;margin:0;color:var(--muted)}
 .brand small span{font-variant-numeric:tabular-nums;margin-left:4px}
 @media(max-width:369px){
-  .topline .brand{column-gap:6px}
   .topline .brand small{font-size:10px}
-  .topline .rice-mark{width:38px}
   .topbar .topline .preview{padding-inline:9px}
 }
 @media(max-width:339px){
-  .topline .brand{column-gap:4px}
   .topline .brand strong{font-size:21px}
   .topline .brand small span{margin-left:1px}
-  .topline .rice-mark{width:34px}
   .topbar .topline .preview{padding-inline:7px;gap:3px;font-size:12px}
 }
 .topbar .preview{display:flex;align-items:center;gap:5px;border:1px solid #d8d9d8;border-radius:25px;padding:0 13px;width:auto;height:39px;margin:0;font-size:13px;font-weight:600}

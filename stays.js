@@ -94,13 +94,13 @@ window.Stays=(()=>{
   function summary(day){
     return '<section class="overnight" aria-label="当天住宿"><header><h2>住宿</h2>'+
       '<button class="minor" data-lodging>全部住宿'+icon('next')+'</button></header>'+
-      '<div class="stay-list">'+forDay(day).map(row=>card(row,day)).join('')+'</div></section>';
+      '<div class="stay-list">'+forDay(day).map(row=>card(row,day)).join('')+hotelAttachment(day)+'</div></section>';
   }
   const manage=()=>'<button class="action" data-load-stays>'+icon('lock')+(details.length?'更新民宿文件':'导入民宿订单')+'</button>';
   function overview(){
     sheetContent('<h2 class="book-title" id="detail-title">全程住宿</h2>'+
       '<p>12 月 30 日至 1 月 6 日 · 共 7 晚</p><div class="stay-list stay-overview">'+
-      rows().map(row=>card(row)).join('')+'</div><p>1 月 3 日往返姬路，晚上回神户住。1 月 4 日午餐后，大海和 Tony 前往东京。</p>'+
+      rows().map(row=>card(row)).join('')+hotelAttachment()+'</div><p>1 月 3 日往返姬路，晚上回神户住。1 月 4 日午餐后，大海和 Tony 前往东京。</p>'+
       '<div class="sheet-actions">'+manage()+(details.length?'<button class="action" data-forget-stays>清除私人住宿</button>':'')+'</div>'+
       '<p class="stay-help">'+(details.length?saved?'民宿订单入口已保存在本机。':'民宿订单入口仅在本次浏览中显示。':'仅查看大阪民宿订单时需要导入文件。')+'</p>');
   }

@@ -55,3 +55,9 @@
  .stay-top:hover{background:#faf9f6}
  .stay-tools a:hover,.stay-links a:hover{text-decoration:underline}
 }
+
+.hotel-file{margin-block:12px;gap:12px}
+.stay-list .hotel-file{margin:0}
+.hotel-file>.icon:first-child{width:29px;height:29px;color:var(--blue);margin:0}
+.hotel-file .stay-words strong{font-size:15px}
+.booking-more .action,.booking-more .minor{min-height:41px}

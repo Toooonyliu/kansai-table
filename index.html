@@ -5,34 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
-<title>饭团出走 · 关西与东京</title>
-<meta name="application-name" content="饭团出走">
-<meta name="apple-mobile-web-app-title" content="饭团出走">
-<meta property="og:title" content="饭团出走 · 关西与东京">
-<link rel="icon" href="onigiri.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="touch-icon.png">
+<title>关西之旅</title>
+<meta name="application-name" content="关西之旅">
+<meta name="apple-mobile-web-app-title" content="关西之旅">
+<meta property="og:title" content="关西之旅">
+<link rel="icon" href="journey.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="journey.png">
 <link rel="preload" href="assets/friends.webp?v=cutpaper7" as="image">
-<link rel="stylesheet" href="travel.css?v=onigiri23">
+<link rel="stylesheet" href="travel.css?v=kansai24">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" id="leaflet"></script>
-<link rel="stylesheet" href="travellers.css?v=onigiri23">
-<link rel="stylesheet" href="field.css?v=onigiri23">
-<link rel="stylesheet" href="nearby.css?v=onigiri23">
-<link rel="stylesheet" href="ballot.css?v=onigiri23">
-<link rel="stylesheet" href="budget.css?v=onigiri23">
-<link rel="stylesheet" href="canal.css?v=onigiri23">
+<link rel="stylesheet" href="travellers.css?v=kansai24">
+<link rel="stylesheet" href="field.css?v=kansai24">
+<link rel="stylesheet" href="nearby.css?v=kansai24">
+<link rel="stylesheet" href="ballot.css?v=kansai24">
+<link rel="stylesheet" href="budget.css?v=kansai24">
+<link rel="stylesheet" href="canal.css?v=kansai24">
 <link rel="preload" href="osaka.webp" as="image">
-<link rel="stylesheet" href="stays.css?v=onigiri23">
-<link rel="stylesheet" href="flights.css?v=onigiri23">
-<link rel="stylesheet" href="postcard.css?v=onigiri23">
+<link rel="stylesheet" href="stays.css?v=kansai24">
+<link rel="stylesheet" href="flights.css?v=kansai24">
+<link rel="stylesheet" href="postcard.css?v=kansai24">
 <link rel="preload" href="cities.webp" as="image">
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topline">
-    <button class="brand" type="button" data-page="itinerary" aria-label="饭团出走首页">
-      <img src="onigiri.svg" class="rice-mark" alt="" width="48" height="46">
-      <strong>饭团出走</strong>
+    <button class="brand" type="button" data-page="itinerary" aria-label="关西之旅首页">
+      <strong>关西之旅</strong>
       <small>关西与东京 <span>2026.12.30 – 2027.01.06</span></small>
     </button>
     <button class="preview" id="privacy" data-book="open" type="button">预约簿</button>
@@ -492,7 +491,7 @@ const bookingKey = 'bookings-2026';
 let bookings = null;
 let remembered = false;
 const receiptUrls = new Map();
-const maxBookingBytes = 4500000;
+const maxBookingBytes = 12000000;
 
 // The private import owns the PDF bytes. There are no hosted confirmation files.
 function parseConfirmation(value) {
@@ -550,6 +549,16 @@ function parseOrders(input) {
     const trusted = ['tabelog-tourists.onelink.me','tabelog.com','yoyaku.tabelog.com','retty.me','www.tablecheck.com'];
     if ((row.order && (!order || !trusted.includes(new URL(order).hostname))) ||
       (row.email && (!email || new URL(email).hostname !== 'mail.google.com'))) throw new Error('Invalid order link');
+    if (order && new URL(order).hostname === 'tabelog-tourists.onelink.me') {
+      const query = new URL(order).searchParams;
+      for (const key of ['af_dp','deep_link_value']) {
+        for (const destination of query.getAll(key)) {
+          const prefix = 'tabelog-tourists://reservation_confirm/';
+          if (destination.startsWith(prefix) && destination.slice(prefix.length).split(/[/?#]/)[0] !== row.code)
+            throw new Error('Wrong confirmation');
+        }
+      }
+    }
     entries.set(row.id,{id:row.id,date:row.date,time:row.time,party:row.party,code:row.code,
       order,email,custom:safeOrderUrl(row.custom),edited:row.edited===true,confirmation:parseConfirmation(row.confirmation)});
   }
@@ -557,27 +566,38 @@ function parseOrders(input) {
 }
 
 function saveBookings() {
-  return writeLocal(bookingKey,{trip:'kansai-2026',bookings:[...bookings.values()]});
+  return OrderStore.write(orderSnapshot());
 }
-
-function restoreBookings() {
-  const saved = readLocal(bookingKey,null);
-  if (saved) {
-    try { bookings = parseOrders(saved); remembered = true; render(); }
-    catch { showToast('请重新导入预约文件'); }
+let importGeneration=0;
+async function restoreBookings() {
+  const version=importGeneration;
+  const saved=readLocal(bookingKey,null);
+  if(saved){
+    try{
+      const data=saved.indexed ? await OrderStore.read() : saved;
+      if(version!==importGeneration)return;
+      const orders=parseOrders(data);
+      hotelDocument=parseHotelDocument(data.hotelDocument);
+      bookings=orders;
+      remembered=true;
+      globalThis.sharedBook?.combine();
+      render();
+    }catch { showToast('请重新导入预约文件'); }
   }
-  if (location.hash === '#bookings') showPrivacy();
+  if(location.hash==='#bookings')showPrivacy();
 }
 
-function clearBookings() {
-  const saved = !remembered || writeLocal(bookingKey,null);
+async function clearBookings() {
+  ++importGeneration;
+  const saved=await OrderStore.clear();
   revokeReceipts();
-  bookings = null;
+  hotelDocument=null;
+  bookings=null;
   globalThis.sharedBook?.combine();
-  remembered = false;
+  remembered=false;
   dialog.close();
   render();
-  showToast(saved ? '餐厅预约已隐藏，民宿订单可在「全部住宿」中清除' : '已隐藏，请清除此网站的浏览数据');
+  showToast(saved?'私人预约及确认单已清除，民宿订单可在「全部住宿」中清除':'已隐藏，请清除此网站的浏览数据');
 }
 
 function sheetContent(html) {
@@ -592,7 +612,7 @@ function showPrivacy(update = false,staysOnly = false) {
     const action = staysOnly ? '导入住宿' : bookings ? '更新预约' : '导入预约';
     const memo=staysOnly ? Stays.remembered() : remembered;
     const statement=staysOnly ? '选择本次旅行的住宿 JSON 文件，在本机解锁大阪民宿订单。酒店信息已公开，餐厅预约不受影响。' :
-      '支持本次旅行的餐厅预约、住宿或合并 JSON 文件。文件和附件只在本机读取。';
+      '选择本次旅行的私人 JSON 文件。导入后可打开订单详情和随附的确认单 PDF。文件只在本机读取。';
     sheetContent('<h2 id="detail-title">'+action+'</h2><p>'+statement+'</p>' +
       '<form id="import-orders" '+(staysOnly?'data-stays-only':'')+' class="collection-form private-form"><label>预约文件<input class="field" type="file" name="orders" required accept=".json,application/json"></label>' +
       '<label class="remember"><input type="checkbox" name="remember"'+(memo ? ' checked' : '')+'>在此浏览器记住导入的信息</label>' +
@@ -600,11 +620,11 @@ function showPrivacy(update = false,staysOnly = false) {
       '<p class="form-error" role="alert"></p><button class="action primary">' + icon('ticket') + action + '</button></form>');
     return;
   }
-  sheetContent('<h2 id="detail-title">我的预约</h2><p>日本当地时间 · 点餐厅查看详情</p>' +
+  sheetContent('<h2 id="detail-title">我的预约</h2><p>日本当地时间 · 点名称查看详情</p>' + hotelAttachment() +
     '<button class="action update-orders" data-update-orders>' + icon('ticket') + '更新预约文件</button>' +
     lunchNotice(bookings.get('shibaken'),bookings.get('tables')) +
     '<div class="ticket-list">' + restaurants.filter(r=>bookings.has(r.id)).map(r => stopCard(r)).join('') + '</div>' +
-    '<button class="action lock-button" data-lock>' + icon('lock') + '隐藏并清除本地餐厅预约</button>');
+    '<button class="action lock-button" data-lock>' + icon('lock') + '隐藏并清除本机预约和确认单</button>');
 }
 
 function editLink(id) {
@@ -641,33 +661,42 @@ async function saveForm(form) {
         return;
       }
       const parsed=parseOrders(payload);
+      const hotel=parseHotelDocument(payload.hotelDocument)||hotelDocument;
       const merged = new Map(bookings);
       for (const [id,row] of parsed) {
         const previous = bookings?.get(id);
         if (previous?.code === row.code) {
+          if(previous.edited && !row.edited){
+            row.time=previous.time;row.party=previous.party;row.edited=true;
+          }
           row.custom ||= previous.custom;
           row.order ||= previous.order;
           row.email ||= previous.email;
-          if (previous.time === row.time && previous.party === row.party && previous.confirmation)
+          if (previous.confirmation)
             row.confirmation = {...previous.confirmation,...row.confirmation};
         }
         merged.set(id,row);
       }
-      const remember = values.has('remember');
-      if (remembered && !remember && !writeLocal(bookingKey,null)) {
-        error.textContent = '未能清除旧记录，请检查浏览器的存储设置。';
+      ++importGeneration;
+      if(keep && !await OrderStore.write(orderSnapshot(merged,hotel))){
+        error.textContent='无法保存到本机，请检查存储空间，或取消勾选后仅本次查看。';
+        return;
+      }
+      if(!keep && remembered && !await OrderStore.clear()){
+        error.textContent='未能清除旧记录，请检查浏览器的存储设置。';
         return;
       }
       if(stays)Stays.install(stays,keep);
       revokeReceipts();
-      bookings = merged;
+      bookings=merged;
+      hotelDocument=hotel;
+      remembered=keep;
       globalThis.sharedBook?.combine();
-      remembered = remember && saveBookings();
-      if (remember && !remembered) writeLocal(bookingKey,null);
-      dialog.close();
+      const viewing=dialog.open && form.isConnected;
       render();
-      const summary=parsed.size+' 笔预约'+(stays?'及民宿信息':'');
-      showToast('已导入 '+summary+(remembered&&(!stays||Stays.remembered())?'，已保存到本机':remember?'，请检查存储空间':'，仅本次有效'));
+      if(viewing)showPrivacy();
+      const summary=parsed.size+' 笔餐厅预约'+(payload.hotelDocument?'、1 份酒店确认单':'');
+      showToast('已导入 '+summary+(keep?(stays&&!Stays.remembered()?'，民宿信息仅本次有效':'，已保存到本机'):'，仅本次有效'));
     } else {
       const id = form.dataset.order;
       const value = values.get('url').trim();
@@ -676,7 +705,7 @@ async function saveForm(form) {
       const b = bookings.get(id);
       const previous = b.custom;
       b.custom = url;
-      if (remembered && !saveBookings()) { b.custom = previous; error.textContent='此浏览器无法保存链接'; return; }
+      if (remembered && !await saveBookings()) { b.custom = previous; error.textContent='此浏览器无法保存链接'; return; }
       render();
       showDetail(id);
     }
@@ -766,7 +795,12 @@ function editAction(r,shared) {
 }
 
 function bookingDetails(r,shared=null,inDetail=false) {
-  if (shared) return sharedBook.summary(shared,r,inDetail);
+  if(shared){
+    const original=bookings?.get(r.id);
+    // Never attach a receipt for a different confirmation to a shared order.
+    const matches=original?.code && shared.code===original.code && shared.date===original.date;
+    return sharedBook.summary(shared,r,inDetail,matches?original:null);
+  }
   const b = bookings?.get(r.id);
   const day = dayFor(r);
   if(!b && !inDetail) return '';
@@ -777,18 +811,9 @@ function bookingDetails(r,shared=null,inDetail=false) {
     (b ? '<button class="booking-copy" data-copy="' + r.id + '" aria-label="复制预约码 ' + escapeHtml(b.code) +
     '"><strong>' + escapeHtml(b.code) + '</strong>' + icon('copy') + '</button>' :
     '<button class="unlock-code" data-privacy>' + icon('lock') + '导入</button>') + '</span></div>';
-  const order = b?.custom || b?.order;
-  const platformLink = b ? (order ? outLink(order,b.email && !b.custom ? 'Tabelog 预约列表' : '查看预约单','ticket') : '') :
-    inDetail ? '<button class="action" data-privacy>' + icon('ticket') + '导入预约单</button>' :
-    '<button class="action" data-book="fromPlace" data-id="'+r.id+'">' + icon('edit') + '填写预约</button>';
-  const pdf = b?.confirmation?.pdf;
-  return info + (b ? confirmationDetails(b) : '') +
-    '<div class="booking-actions">' + outLink(placeUrl(r),'Google Maps','map','primary') +
-    (pdf ? outLink(receiptUrl(b.confirmation),'确认单 PDF','ticket') : platformLink) + '</div>' +
-    (b ? '<div class="booking-more">' + (pdf ? platformLink : '') +
-    (b.email ? outLink(b.email,'确认邮件','mail') : '') +
-
-    '<button class="minor" data-change-link="' + r.id + '">编辑链接</button></div>' : '');
+  const links=b?receiptActions(b,inDetail):{main:'<button class="action" data-privacy>'+icon('ticket')+'导入预约单</button>',more:''};
+  return info+(b?confirmationDetails(b):'')+
+    '<div class="booking-actions">'+outLink(placeUrl(r),'Google Maps','map','primary')+links.main+'</div>'+links.more;
 }
 
 function selectOptions(items, chosen) {
@@ -1099,7 +1124,7 @@ document.addEventListener('click', event => {
   const data = button.dataset;
   if (data.budget!==undefined) return Budget.open();
   if (data.backup!==undefined && bookings) {
-    const file=new Blob([JSON.stringify({trip:'kansai-2026',bookings:[...bookings.values()],...Stays.backup()},null,2)],{type:'application/json'});
+    const file=new Blob([JSON.stringify({...orderSnapshot(),...Stays.backup()},null,2)],{type:'application/json'});
     const a=document.createElement('a');
     a.download='kansai-confirmations-private.json';
     a.href=URL.createObjectURL(file);a.click();
@@ -1381,31 +1406,32 @@ dialog.addEventListener('close', () => {
 });
 
 </script>
-<script src="travellers.js?v=onigiri23"></script>
-<script src="culture.js?v=onigiri23"></script>
-<script src="scenery.js?v=onigiri23"></script>
-<script src="lifestyle.js?v=onigiri23"></script>
-<script src="food.js?v=onigiri23"></script>
-<script src="dining.js?v=onigiri23"></script>
-<script src="photos.js?v=onigiri23"></script>
-<script src="tokyo.js?v=onigiri23"></script>
-<script src="labels.js?v=onigiri23"></script>
-<script src="kinds.js?v=onigiri23"></script>
-<script src="paper.js?v=onigiri23"></script>
-<script src="skylife.js?v=onigiri23"></script>
-<script src="lanterns.js?v=onigiri23"></script>
-<script src="riverboat.js?v=onigiri23"></script>
-<script src="moat.js?v=onigiri23"></script>
-<script src="postcard.js?v=onigiri23"></script>
-<script src="stays.js?v=onigiri23"></script>
-<script src="flights.js?v=onigiri23"></script>
-<script src="decoder.js?v=onigiri23"></script>
-<script src="cartography.js?v=onigiri23"></script>
-<script src="map.js?v=onigiri23"></script>
-<script src="ballot.js?v=onigiri23"></script>
-<script src="budget.js?v=onigiri23"></script>
-<script src="field.js?v=onigiri23"></script>
-<script src="nearby.js?v=onigiri23"></script>
+<script src="travellers.js?v=kansai24"></script>
+<script src="culture.js?v=kansai24"></script>
+<script src="scenery.js?v=kansai24"></script>
+<script src="lifestyle.js?v=kansai24"></script>
+<script src="food.js?v=kansai24"></script>
+<script src="dining.js?v=kansai24"></script>
+<script src="photos.js?v=kansai24"></script>
+<script src="tokyo.js?v=kansai24"></script>
+<script src="labels.js?v=kansai24"></script>
+<script src="kinds.js?v=kansai24"></script>
+<script src="paper.js?v=kansai24"></script>
+<script src="skylife.js?v=kansai24"></script>
+<script src="lanterns.js?v=kansai24"></script>
+<script src="riverboat.js?v=kansai24"></script>
+<script src="moat.js?v=kansai24"></script>
+<script src="postcard.js?v=kansai24"></script>
+<script src="receipts.js?v=kansai24"></script>
+<script src="stays.js?v=kansai24"></script>
+<script src="flights.js?v=kansai24"></script>
+<script src="decoder.js?v=kansai24"></script>
+<script src="cartography.js?v=kansai24"></script>
+<script src="map.js?v=kansai24"></script>
+<script src="ballot.js?v=kansai24"></script>
+<script src="budget.js?v=kansai24"></script>
+<script src="field.js?v=kansai24"></script>
+<script src="nearby.js?v=kansai24"></script>
 <script>
 render();
 restoreBookings();
@@ -1414,7 +1440,7 @@ globalThis.addEventListener?.('hashchange', () => {
   if (location.hash === '#bookings') showPrivacy();
 });
 </script>
-<script src="shared.js?v=onigiri23"></script>
+<script src="shared.js?v=kansai24"></script>
 <script>if(sharedBook.personal().length)render()</script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

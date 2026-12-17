@@ -71,10 +71,11 @@ globalThis.sharedBook = (() => {
     return safeOrderUrl(item.map)||'https://www.google.com/maps/search/?api=1&query='+
       encodeURIComponent([item.name,item.address,regionLabel(item.region),'日本'].filter(Boolean).join(' '));
   }
-  function summary(item,r,inDetail=true){
+  function summary(item,r,inDetail=true,original=null){
     const {id,date,time,party,code,hasPdf}=item;
     const order=safeOrderUrl(item.order);
     const link=order ? outLink(order,'查看预约单','ticket') : '';
+    const attached=original?.confirmation?.pdf?receiptActions(original,inDetail):null;
     const pdf=hasPdf ? button('确认单 PDF','pdf',id,'action','ticket') : '';
     const fallback=r && !item.map && !item.address ? placeUrl(r) : mapFor(item);
     return '<div class="booking-data"><span><small>预约时间</small><strong>'+e(shortDate(date)+' '+(time||'待补充'))+
@@ -83,8 +84,8 @@ globalThis.sharedBook = (() => {
         '<button class="booking-copy" data-book="copy" data-id="'+id+'" aria-label="复制预约码 '+e(code)+'"><strong>'+e(code)+'</strong>'+icon('copy')+'</button>':
         '<strong>待补充</strong>')+'</span></div>'+
       '<div class="booking-actions">'+(item.address||item.map||item.name!=='预约确认单'?outLink(fallback,'Google Maps','map','primary'):'')+
-      (pdf||link||(inDetail?'':button('编辑预约','edit',id,'action','edit')))+'</div>'+
-      (pdf&&link?'<div class="booking-more">'+link+'</div>':'');
+      (attached?.main||pdf||link||(inDetail?'':button('编辑预约','edit',id,'action','edit')))+'</div>'+
+      (attached?attached.more:(pdf&&link?'<div class="booking-more">'+link+'</div>':''));
   }
   function card(item){
     const {id,name,date,region,time,party,code,address,hasPdf,note}=item;
@@ -120,14 +121,14 @@ globalThis.sharedBook = (() => {
   const plainBack=()=>button('返回预约簿','open','','book-back');
   const status=()=>'<p class="book-status" role="status">'+e(error)+'</p>';
   function overview(){
-    const intro='日期、确认码和附件可通过私人文件在本机查看。修改仅存于此浏览器，餐厅订单保持不变。';
+    const intro='导入私人预约文件后，可查看订单详情和确认单 PDF。修改仅保存在此浏览器。';
     sheetContent(title('预约簿')+'<p>'+intro+'</p>'+
       '<div class="shared-actions book-actions">'+
       button(bookings?'我的预约 · '+bookings.size+' 笔':'导入私人预约','private','','action primary','lock')+
       '<button data-all-tickets class="action">全程预约</button><button data-lodging class="action">住宿</button><button data-flights class="action">航班</button><button data-budget class="action">'+icon('wallet')+'预算</button></div>'+
       (bookings?'<div class="shared-actions">'+button('添加本机预约','add','','action','ticket')+
         '<button class="action" data-backup>导出预约及住宿</button></div>':'')+
-      '<div class="book-list">'+status()+ordered().map(card).join('')+'</div>'+
+      hotelAttachment()+'<div class="book-list">'+status()+ordered().map(card).join('')+'</div>'+
       (key?'<div class="local-tools"><strong>'+e(ref())+'</strong><p>旧同行簿只读。修改保留在本机，投票请用收藏页的选票链接。</p>'+
       button('刷新旧记录','refresh')+button('退出同行簿','leave','','book-back')+'</div>':''));
   }
@@ -178,11 +179,11 @@ globalThis.sharedBook = (() => {
       input('人数','party',row.party,'type="number" min="1" max="99" required inputmode="numeric"')+'</div>'+
       input('订单号 / 预约码','code',row.code,'maxlength="24" pattern="[a-zA-Z0-9\\-]+" autocomplete="off" required')+
       input('预约平台链接','order',row.custom||row.order,'type="url" maxlength="4095" inputmode="url"')+
-      '<p>'+(remembered?'仅在此浏览器保存。':'仅本次浏览有效。')+'原始文件和餐厅的实际预约保持不变。</p>'+
+      '<p>'+(remembered?'仅在此浏览器保存。':'仅本次浏览有效。')+'更换预约码会解除旧确认单及链接的关联。原始文件和餐厅的实际预约保持不变。</p>'+
       '<p role="alert" class="form-error"></p><button type="submit" class="action primary">保存到本机</button></form>'+
       '<button class="book-back" data-detail="'+id+'" data-private-only>返回详情</button>');
   }
-  function savePrivate(form){
+  async function savePrivate(form){
     const id=form.dataset.place,old=bookings?.get(id);
     if(!old)return;
     const fields=new FormData(form);
@@ -193,8 +194,12 @@ globalThis.sharedBook = (() => {
     if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)||!Number.isInteger(party)||party<1||party>99){msg.textContent='请检查时间和人数。';return;}
     if(url&&!safeOrderUrl(url)){msg.textContent='请填写有效的 HTTPS 链接。';return;}
     const edited=old.edited||old.time!==time||old.party!==party||old.code!==code;
-    bookings.set(id,{...old,time,party,code,edited,custom:url===old.order?'':safeOrderUrl(url)});
-    if(remembered&&!saveBookings()){bookings.set(id,old);msg.textContent='未能保存，请检查设备存储空间。';return;}
+    const newOrder=old.code!==code;
+    const custom=url===old.order || (newOrder && url===old.custom)?'':safeOrderUrl(url);
+    const base=newOrder?{id,date:old.date,order:'',email:''}:old;
+    bookings.set(id,{...base,time,party,code,edited,custom});
+    if(remembered&&!await saveBookings()){bookings.set(id,old);msg.textContent='未能保存，请检查设备存储空间。';return;}
+    if(newOrder)revokeReceipts();
     redraw();
     showDetail(id,true,remembered?'已保存到本机':'已更新，仅本次浏览有效');
   }
