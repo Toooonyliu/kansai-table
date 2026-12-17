@@ -9,7 +9,7 @@ const districts = {
   shosha: {name:'书写山', point:[24,37]}
 };
 const areaOf = {
-  shibaken:'miyakojima', tables:'chuo', tenmangu:'kita',
+  shibaken:'miyakojima', tables:'chuo', 'tottotto-namba':'chuo', tenmangu:'kita',
   setsugetsuka:'sannomiya', ishida:'sannomiya', castle:'honmachi', engyoji:'shosha'
 };
 const cityPoints = {osaka:[81,55],kobe:[49,23],himeji:[18,46]};

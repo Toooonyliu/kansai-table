@@ -1,0 +1,84 @@
+[data-votes]:empty { display: none; }
+.ballot-panel {
+  margin-block: 10px 20px;
+  background: #fffdf8;
+  overflow-wrap: anywhere;
+}
+.ballot-heading,
+.ballot-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ballot-heading { justify-content: space-between; }
+.ballot-heading h2 { font-size: 18px; letter-spacing: -.025em; }
+.ballot-heading span,
+.ballot-panel p,
+.ballot-row small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ballot-members {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-block: 12px;
+}
+.ballot-members button {
+  font-size: 13px;
+  line-height: 1.15;
+  min-height: 42px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.ballot-members button[aria-pressed=true],
+.action.ballot-toggle[aria-pressed=true] {
+  color: #154a39;
+  background: #e2f1e7;
+  font-weight: 650;
+  border-color: #97bea5;
+}
+.ballot-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  min-height: 54px;
+  padding-block: 9px;
+  font-size: 14px;
+  border-top: 1px solid var(--rule);
+}
+.ballot-row strong,
+.ballot-row small { display: block; }
+.ballot-row b { font-size: 13px; color: #154a39; }
+.ballot-row .icon { width: 16px; height: 16px; color: var(--muted); }
+.ballot-panel summary {
+  padding-block: 12px;
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 13px;
+}
+.ballot-buttons { margin-block: 12px 6px; }
+.ballot-buttons .action { min-height: 44px; padding-inline: 12px; }
+.ballot-sheet .field {
+  width: 100%;
+  display: block;
+  margin-block: 14px;
+  font-size: 16px;
+}
+.ballot-sheet ul {
+  max-height: 35vh;
+  overflow-y: auto;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.ballot-sheet .ballot-status { color: var(--blue); margin-top: 8px; }
+.ballot-sheet .ballot-status:empty { display: none; }

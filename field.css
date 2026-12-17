@@ -1,0 +1,92 @@
+/* A compact field guide. Match the paper, ink and cobalt of the original tickets. */
+.field-title{margin:22px 0 12px}
+.field-title .minor,.field-title>span{font-size:13px}
+.field-title .minor .icon{width:15px}
+.field-title>span{color:var(--muted)}
+.field-title+.ticket-list:has(.stop-card:nth-of-type(2)){grid-template-columns:repeat(auto-fit,minmax(min(302px,100%),1fr))}
+.field-title+.ticket-list>:is(.overlap,.day-shared){grid-column:1/-1}
+.field-title+.ticket-list article{align-self:start}
+.field-stamp,.field-art{display:block;aspect-ratio:1}
+.field-stamp{background:url(stickers.jpg) no-repeat;background-size:400% 400%;mix-blend-mode:multiply}
+.field-art{position:relative;flex:none;display:grid;place-items:center;width:80px;max-width:100%;border-radius:14px;background:#fcf8ef;overflow:hidden}
+.field-art img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+.field-art .field-stamp{width:80%}
+.field-interests{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px;margin-bottom:21px}
+.field-interests button{display:grid;justify-items:center;font-size:13px;white-space:nowrap;font-weight:600;gap:4px;padding:5px 0 10px;border-radius:15px;border:1px solid transparent}
+.field-interests .field-stamp{width:min(100%,70px)}
+.field-interests [aria-pressed=true]{background:#fffae9;border-color:#efbf68;color:#71441d}
+.field-filters{display:grid;grid-template-columns:1.17fr 1fr 1fr;gap:8px}
+.field-filters .field{font-size:14px;padding:0 7px}
+.field-row{display:flex;align-items:center;gap:10px;margin:10px 0 0;flex-wrap:wrap}
+.field-row .minor{font-size:13px}
+.field-row .minor+.minor{margin-left:6px}
+.field-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr))}
+.field-card{position:relative;min-width:0;overflow:hidden;border:1px solid var(--rule);border-radius:17px;background:white}
+.field-card .heart,.field-hero .heart{top:3px;right:3px;border:0;background:transparent}
+.field-card .heart .icon,.field-hero .heart .icon{width:19px;height:19px}
+.field-open{display:flex;align-items:flex-start;gap:13px;width:100%;height:100%;text-align:left;padding:15px 14px;overflow-wrap:anywhere}
+.field-copy,.field-compare>span:nth-child(2){display:grid;min-width:0;line-height:1.6;font-size:13px;gap:5px;color:#565652}
+.field-copy strong,.field-compare strong{font-size:17px;line-height:1.3;color:var(--ink)}
+.field-copy small,.field-compare small,.field-hero small,.field-extra,.field-status{font-size:12px;line-height:1.45;color:var(--muted)}
+.field-copy small,.field-copy strong{padding-right:24px}
+.field-copy small{color:#355981}
+.field-extra{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:var(--blue)}
+.field-extra b,.field-status{color:#a74220;font-weight:600}
+.field-extra:not(:has(b)):has([data-votes]:empty){display:none}
+.field-more,.field-later,.field-atlas{margin:14px 0;border-block:1px solid var(--rule)}
+.field-more summary,.field-later summary,.field-atlas summary{cursor:pointer;font-size:14px;font-weight:600;padding:15px 0}
+.field-atlas summary .icon{display:inline-block;width:18px;vertical-align:middle;margin:0 7px}
+.field-atlas[open],.field-later[open]{padding-bottom:15px}
+.field-hero,.field-compare{display:flex;align-items:center;width:100%;gap:14px;position:relative;text-align:left;overflow-wrap:anywhere}
+.field-hero{padding-right:32px}
+.field-hero .field-art{width:clamp(72px,22vw,110px)}
+.sheet .field-hero h2{font-size:22px;margin:6px 0}
+.field-compare{padding:15px 0;border-bottom:1px solid var(--rule)}
+.field-compare .field-art{width:57px}
+.field-compare .icon{margin-left:auto}
+.field-detail .sheet-actions{margin:14px 0;gap:8px}
+.field-detail .sheet-actions .action{font-size:13px;min-height:41px;padding:0 10px}
+.field-detail .sheet-actions .icon{width:17px}
+.sheet .field-why{font-size:16px;line-height:1.65;color:var(--ink);margin:17px 0 8px}
+.field-more a{color:var(--blue);line-height:1.6;text-decoration:none}
+.field-more p{font-size:14px}
+.field-more small{display:block;margin:10px 0;font-size:11px}
+.field-sources{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;margin:12px 0}
+.field-sources a{min-height:28px}
+.field-schedule label{display:flex;gap:15px;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;margin:13px 0 0}
+.field-schedule .field{font-size:16px;font-weight:400;flex:1}
+.field-schedule small{font-size:12px;color:var(--muted)}
+.field-schedule .field-row{margin:0;justify-content:space-between}
+.field-schedule .minor{margin:0}
+.field-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0}
+.field-choice button{border:1px solid var(--rule);border-radius:50px;font-size:14px;min-height:42px}
+.field-choice button[aria-pressed=true]{background:var(--ink);color:white}
+.field-entry{display:flex;width:100%;min-height:48px;align-items:center;gap:6px;border-bottom:1px solid var(--rule);font-size:14px;text-align:left}
+.field-entry>:first-child{flex:1;overflow-wrap:anywhere}
+.field-entry small{display:block;color:var(--muted);padding:4px 0}
+.field-entry .icon{width:15px}
+.field-venue{margin:16px auto 0;width:100%}
+.field-grid+.pin-import{margin-top:26px}
+@media(max-width:760px){
+  .field-interests{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  .field-interests button{font-size:clamp(11px,3.1vw,13px)}
+  .field-interests .field-stamp{width:54px}
+  .field-open{gap:11px;padding:14px 12px}
+  .field-art{width:min(20vw,82px)}
+  .field-title{margin:16px 0 9px}
+  .field-title h2{font-size:19px}
+  .field-filters{gap:5px}
+  .field-filters .field{padding:0 5px;font-size:13px}
+}
+@media(max-width:360px){
+  .field-open .field-art{width:55px}
+  .field-row .minor{font-size:12px}
+  .field-row{gap:6px}
+}
+.paper-confirmed{display:inline-flex;align-items:center;gap:2px;color:#136549;font-weight:600;vertical-align:middle}
+.paper-confirmed .icon{width:14px;height:14px;stroke-width:2.4}
+.paper-unlock{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--blue);min-height:41px;grid-column:1/-1;font-size:13px;order:2}
+.paper-unlock .icon{width:16px;height:16px}
+.field-title+.ticket-list .stop-card:not(:has(.booking-data,.booking-actions)){padding:11px 13px}
+.field-title+.ticket-list:has(.paper-unlock){gap:10px}
+.field-title+.ticket-list .stop-card:has(.paper-confirmed) .stop-header .art,.field-title+.ticket-list .stop-card:has(.paper-confirmed) .number{width:46px}

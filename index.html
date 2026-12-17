@@ -8,6 +8,13 @@
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp?v=cutpaper7" as="image">
 <link rel="stylesheet" href="travel.css?v=weather1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" id="leaflet"></script>
+<link rel="stylesheet" href="travellers.css?v=paper17">
+<link rel="stylesheet" href="field.css?v=paper17">
+<link rel="stylesheet" href="nearby.css?v=paper17">
+<link rel="stylesheet" href="ballot.css?v=paper17">
+<link rel="stylesheet" href="budget.css?v=paper17">
 </head>
 <body>
 <header class="topbar">
@@ -23,7 +30,7 @@
 <nav class="bottom" aria-label="主导航"><div class="wrap" id="nav"></div></nav>
 <dialog id="detail" aria-labelledby="detail-title"><div class="sheet"><form method="dialog" class="sheet-top"><button class="close" aria-label="关闭详情"></button></form><div id="detail-content"></div></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="atlas.js?v=decks1"></script>
+<script src="atlas.js?v=paper17"></script>
 <script>
 'use strict';
 
@@ -62,7 +69,7 @@ const pages = [
 const days = [
   {id:'2026-12-30', weekday:'三', city:'大阪', region:'osaka', theme:'抵达大阪', places:[]},
   {id:'2026-12-31', weekday:'四', city:'大阪', region:'osaka', theme:'大阪跨年夜', places:[]},
-  {id:'2027-01-01', weekday:'五', city:'大阪', region:'osaka', theme:'大阪元旦', places:['shibaken','tables','tenmangu']},
+  {id:'2027-01-01', weekday:'五', city:'大阪', region:'osaka', theme:'大阪元旦', places:['shibaken','tables','tenmangu','tottotto-namba']},
   {id:'2027-01-02', weekday:'六', city:'神户', region:'kobe', theme:'大阪 → 神户', places:['setsugetsuka']},
   {id:'2027-01-03', weekday:'日', city:'姬路', region:'himeji', theme:'姬路一日游', places:['castle','engyoji','ishida']},
   {id:'2027-01-04', weekday:'一', city:'神户 → 东京', region:'kobe', theme:'神户 → 东京', places:[]},
@@ -73,6 +80,7 @@ const days = [
 const restaurants = [
   {id:'shibaken', name:'Shibaken シバケン', subtitle:'シバケン · 日式炸猪排', city:'大阪', region:'osaka', area:'野江内代', kind:'tonkatsu', address:'大阪府大阪市都島区内代町1-13-8 マンション愛1F', access:'野江内代站 2 号出口步行约 3 分钟', site:'https://tabelog.com/osaka/A2701/A270304/27124443/', coords:[34.710744,135.536999]},
   {id:'tables', name:'TABLES CAFE', subtitle:'タブレスカフェ · 咖啡与甜点', city:'大阪', region:'osaka', area:'心斋桥', kind:'cafe', address:'大阪府大阪市中央区心斎橋筋2-5-15 クロスホテル大阪 1F', access:'难波站步行约 5 分钟', site:'https://tablescafe.foodre.jp/', coords:[34.669746,135.50078]},
+  {id:'tottotto-namba', name:'とっとっと 难波千日前店', subtitle:'炭焼き・海鮮・串焼き · 居酒屋', city:'大阪', region:'osaka', area:'难波', kind:'izakaya', address:'大阪府大阪市中央区難波3-4-14 岸田ビル 3F', access:'难波站 19 号出口步行约 2 分钟', site:'https://tottotto-namba.owst.jp/map', coords:[34.6667833,135.501811]},
   {id:'setsugetsuka', name:'雪月花本店', subtitle:'雪月花 本店 · 神户牛铁板烧', city:'神户', region:'kobe', area:'三宫', kind:'beef', address:'兵庫県神戸市中央区北長狭通1-9-3 レインボープラザ 8F', access:'阪急神户三宫站西口旁', site:'https://www.kobe-setsugetsuka.com/shop', coords:[34.6927664,135.1917289]},
   {id:'ishida', name:'石田屋北野坂店', subtitle:'石田屋。北野坂店 · 神户牛料理', city:'神户', region:'kobe', area:'北野坂', kind:'beef', address:'兵庫県神戸市中央区北長狭通1-20-13 北野坂壱番館 3F', access:'阪急神户三宫站北侧', site:'https://kobebeefishida.owst.jp/', coords:[34.694443,135.192931]}
 ];
@@ -174,7 +182,7 @@ function longDate(id) {
 }
 
 function photo(r, type) {
-  return '<div class="' + type + '">' + tile('spots',dishTiles[r.id]) + '</div>';
+  return '<div class="' + type + '">' + stopArt(r) + '</div>';
 }
 
 function placeUrl(place) {
@@ -196,10 +204,10 @@ function showToast(message) {
 
 function heading(title, subtitle, region) {
   return '<header class="page-head"><div><h1 tabindex="-1">' + title + '</h1><p>' + subtitle + '</p></div>' +
-    (cityIcon(region) || portrait(speaker))+'</header>';
+    (cityIcon(region) || cityIcon('osaka'))+'</header>';
 }
 
-const platforms = {shibaken:'Tabelog', tables:'Retty', setsugetsuka:'TableCheck', ishida:'Tabelog'};
+const platforms = {shibaken:'Tabelog', tables:'Retty', 'tottotto-namba':'Tabelog', setsugetsuka:'TableCheck', ishida:'Tabelog'};
 const placesById = new Map([...restaurants, ...landmarks].map(place => [place.id,place]));
 const currentDay = () => days.find(day => day.id === selectedDay);
 const dayFor = place => days.find(day => day.places.includes(place.id));
@@ -285,21 +293,26 @@ const isEvening = day => day.id === splitDate && period === 'evening';
 const activeRegion = day => isEvening(day) ? 'tokyo' : day.region;
 const linesFor = day => isEvening(day) ? eveningGreetings : greetings[day.id];
 const dishTiles = {shibaken:3,tables:4,setsugetsuka:5,ishida:6,tenmangu:7,castle:2,engyoji:8};
-let speaker = 'C';
+let speaker;
 function tile(sheet,cell) {
   const columns = 3;
   const step = 100 / (columns - 1);
   return '<span aria-hidden="true" class="art '+sheet+'" style="background-position:' +
     (cell%columns)*step+'% '+Math.floor(cell/columns)*step+'%"></span>';
 }
+function stopArt(place) {
+  const cell = dishTiles[place.id];
+  return cell == null ? placeArt({...place, category:place.subtitle}) : tile('spots',cell);
+}
 function portrait(id) {
-  return '<span aria-hidden="true" class="art friends" data-friend="'+id+'"></span>';
+  return '<span aria-hidden="true" class="art friends" data-friend="'+id+'">'+Travellers.decoration(id)+'</span>';
 }
 // Keep each traveller's lines independent across dates and the two Jan 4 stops.
 const turns = new Map();
 const currentLine = lines => lines[turns.get(lines) ?? 0];
 
 function cityScene(day) {
+  Travellers.enter(day);
   const region = activeRegion(day);
   const scene = scenes[region];
   const entries = Object.entries(linesFor(day));
@@ -485,16 +498,17 @@ function itinerary() {
   ).join('');
   const places = stopsFor(day);
   const exploreButton = region !== 'tokyo' ? '<button class="action explore-link" data-guide-food="' + region +
-    '">' + icon('compass') + '探索餐厅</button>' : '';
+    '">' + icon('compass') + '探索关西</button>' : '';
   const tickets = globalThis.sharedBook?.cards(day.id,day.id === splitDate ? period : '', 'all', places) || '';
   return cityScene(day) +
     '<section class="itinerary" aria-label="按日期查看行程">' +
     '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityIcon(region) +
-    '<h1 tabindex="-1">'+ day.theme + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
+    '<h1 tabindex="-1">'+ (day.id===splitDate?(isEvening(day)?'神户 → 东京':'神户午餐'):day.theme) + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
     (day.id === splitDate ? periodPicker() : '') +
     '<section id="day-weather" aria-label="当天天气">'+weatherPanel(day)+'</section>' +
-    (places.length ? mapDeck(places,tickets) : freeDay(day,region,!!tickets)+tickets) + plannedDay(day) + '<div class="route-links">' +
-    '<button class="action primary" data-book="add">' + icon('ticket') + '添加预约</button>' +
+    Field.home(day,places,tickets) + plannedDay(day) + '<div class="route-links">' +
+    '<button class="action primary" data-budget>' + icon('wallet') + '餐饮预算</button>' +
+    (bookings?'<button class="action" data-book="add">'+icon('ticket')+'添加预约</button>':'') +
     (region === 'tokyo' ? outLink('https://www.google.com/maps/search/?api=1&query=Tokyo%2CJapan','Google Maps','map') : '<button class="action" data-page="map">' + icon('map') +
       (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '<button class="action" data-page="collection">'+icon('heart')+'从收藏选店</button></div></section>';
 }
@@ -510,17 +524,20 @@ const maxBookingBytes = 4500000;
 // The private import owns the PDF bytes. There are no hosted confirmation files.
 function parseConfirmation(value) {
   if (value == null) return undefined;
-  const {minutes, course, phone, systemFee, price, extra, policy, pdf} = value;
+  if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid confirmation');
+  const {minutes, course, phone, systemFee, price, total, extra, policy, pdf, feePolicy, payment, method} = value;
   const shortText = t => typeof t === 'string' && t.length > 0 && t.length <= 160;
   const isYen = n => Number.isSafeInteger(n) && n >= 0 && n < 10000000;
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 480 ||
-      !shortText(course) || !shortText(policy) || (extra != null && !shortText(extra)) ||
-      !isYen(systemFee) || (price != null && !isYen(price)) ||
-      typeof phone !== 'string' || !/^\+81\d{9,10}$/.test(phone) ||
-      typeof pdf !== 'string' || pdf.length > 2100000 || pdf.length % 4 !== 0 ||
+  if ((minutes != null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 480)) ||
+      [course,extra,policy,feePolicy,payment,method].some(text => text != null && !shortText(text)) ||
+      [systemFee,price,total].some(cost => cost != null && !isYen(cost)) ||
+      (phone != null && (typeof phone !== 'string' || !/^\+81\d{9,10}$/.test(phone))) ||
+      (pdf != null && (typeof pdf !== 'string' || pdf.length > 2100000 || pdf.length % 4 !== 0 ||
       !pdf.startsWith('JVBERi0') || !/^[A-Za-z0-9+/]+={0,2}$/.test(pdf) ||
-      !atob(pdf.slice(-1024)).includes('%%EOF')) throw new Error('Invalid confirmation');
-  return {minutes,course,phone,systemFee,price,extra,policy,pdf};
+      !atob(pdf.slice(-1024)).includes('%%EOF')))) throw new Error('Invalid confirmation');
+  return Object.fromEntries(Object.entries({
+    minutes,course,phone,systemFee,price,total,extra,policy,pdf,feePolicy,payment,method
+  }).filter(([,detail]) => detail != null));
 }
 
 function receiptUrl(confirmation) {
@@ -547,10 +564,10 @@ function safeOrderUrl(value) {
 
 function parseOrders(input) {
   if (input?.trip !== 'kansai-2026' || !Array.isArray(input.bookings) ||
-      input.bookings.length !== restaurants.length) throw new Error('Wrong trip');
+      !input.bookings.length || input.bookings.length > restaurants.length) throw new Error('Wrong trip');
   const entries = new Map();
   for (const row of input.bookings) {
-    const r = restaurants.find(item=>item.id === row.id);
+    const r = restaurants.find(item=>item.id === row?.id);
     if (!r || entries.has(row.id) || row.date !== dayFor(r).id ||
         typeof row.code !== 'string' || !/^[a-zA-Z0-9-]{1,24}$/.test(row.code) ||
         typeof row.time !== 'string' || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(row.time) ||
@@ -558,7 +575,7 @@ function parseOrders(input) {
     const order = safeOrderUrl(row.order);
     const email = safeOrderUrl(row.email);
     const trusted = ['tabelog-tourists.onelink.me','tabelog.com','yoyaku.tabelog.com','retty.me','www.tablecheck.com'];
-    if (!order || !trusted.includes(new URL(order).hostname) ||
+    if ((row.order && (!order || !trusted.includes(new URL(order).hostname))) ||
       (row.email && (!email || new URL(email).hostname !== 'mail.google.com'))) throw new Error('Invalid order link');
     entries.set(row.id,{id:row.id,date:row.date,time:row.time,party:row.party,code:row.code,
       order,email,custom:safeOrderUrl(row.custom),edited:row.edited===true,confirmation:parseConfirmation(row.confirmation)});
@@ -583,6 +600,7 @@ function clearBookings() {
   const saved = !remembered || writeLocal(bookingKey,null);
   revokeReceipts();
   bookings = null;
+  globalThis.sharedBook?.combine();
   remembered = false;
   dialog.close();
   render();
@@ -599,7 +617,7 @@ function sheetContent(html) {
 function showPrivacy(update = false) {
   if (!bookings || update) {
     const action = bookings ? '更新预约' : '导入预约';
-    sheetContent(portrait(speaker)+'<h2 id="detail-title">'+action+'</h2><p>选择行程的 JSON 文件，查看预约信息和随附的 PDF 确认单。</p>' +
+    sheetContent('<h2 id="detail-title">'+action+'</h2><p>选择行程的 JSON 文件，查看预约信息和随附的 PDF 确认单。</p>' +
       '<form id="import-orders" class="collection-form private-form"><label>预约文件<input class="field" type="file" name="orders" required accept=".json,application/json"></label>' +
       '<label class="remember"><input type="checkbox" name="remember"'+(remembered ? ' checked' : '')+'>在此浏览器记住预约</label>' +
       '<p>文件只在本机读取。仅在个人设备上勾选，其他使用此浏览器的人也能查看。可在「我的预约」中清除记录。</p>' +
@@ -608,8 +626,8 @@ function showPrivacy(update = false) {
   }
   sheetContent('<h2 id="detail-title">我的预约</h2><p>日本当地时间 · 点餐厅查看详情</p>' +
     '<button class="action update-orders" data-update-orders>' + icon('ticket') + '更新预约文件</button>' +
-    lunchNotice() +
-    '<div class="ticket-list">' + restaurants.map(r => stopCard(r)).join('') + '</div>' +
+    lunchNotice(bookings.get('shibaken'),bookings.get('tables')) +
+    '<div class="ticket-list">' + restaurants.filter(r=>bookings.has(r.id)).map(r => stopCard(r)).join('') + '</div>' +
     '<button class="action lock-button" data-lock>' + icon('lock') + '隐藏并清除本地预约</button>');
 }
 
@@ -635,12 +653,17 @@ async function saveForm(form) {
       if (!file || file.size > maxBookingBytes) throw new Error('Invalid file');
       const parsed = parseOrders(JSON.parse(await file.text()));
       if (!dialog.open || !form.isConnected) return;
+      const merged = new Map(bookings);
       for (const [id,row] of parsed) {
         const previous = bookings?.get(id);
-        if (previous?.code !== row.code) continue;
-        if (!row.custom) row.custom = previous.custom;
-        if (previous.time === row.time && previous.party === row.party)
-          row.confirmation ??= previous.confirmation;
+        if (previous?.code === row.code) {
+          row.custom ||= previous.custom;
+          row.order ||= previous.order;
+          row.email ||= previous.email;
+          if (previous.time === row.time && previous.party === row.party && previous.confirmation)
+            row.confirmation = {...previous.confirmation,...row.confirmation};
+        }
+        merged.set(id,row);
       }
       const remember = values.has('remember');
       if (remembered && !remember && !writeLocal(bookingKey,null)) {
@@ -648,12 +671,14 @@ async function saveForm(form) {
         return;
       }
       revokeReceipts();
-      bookings = parsed;
+      bookings = merged;
+      globalThis.sharedBook?.combine();
       remembered = remember && saveBookings();
       if (remember && !remembered) writeLocal(bookingKey,null);
       dialog.close();
       render();
-      showToast(remembered ? '已保存 4 笔预约' : remember ? '无法持久保存，预约仅本次有效' : '已导入 4 笔预约，仅本次浏览有效');
+      showToast(remembered ? '已保存 '+bookings.size+' 笔预约' : remember ? '无法持久保存，预约仅本次有效' :
+        '已导入 '+parsed.size+' 笔预约，仅本次浏览有效');
     } else {
       const id = form.dataset.order;
       const value = values.get('url').trim();
@@ -692,38 +717,61 @@ function outLink(url, label, glyph, css='') {
     icon(glyph) + escapeHtml(label) + '</a>';
 }
 
+function minutesAt(time) {
+  if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time ?? '')) return NaN;
+  const [hours,minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
 function mealEnds(b) {
-  const [hours,minutes] = b.time.split(':').map(Number);
-  const end = hours * 60 + minutes + b.confirmation.minutes;
+  const end = minutesAt(b.time) + b.confirmation.minutes;
   return [Math.floor(end / 60) % 24, end % 60].map(n=>String(n).padStart(2,'0')).join(':');
 }
 
-function lunchNotice() {
-  const first = bookings.get('shibaken');
-  const next = bookings.get('tables');
-  if (first.confirmation && next.time >= mealEnds(first)) return '';
-  const detail = first.confirmation && first.time <= next.time
-    ? 'Shibaken ' + first.time + '–' + mealEnds(first) + '，TABLES CAFE ' + next.time + ' 开始。'
-    : '两笔预约均已保留。';
-  return '<p class="overlap">' + icon('alert') + '<span>1 月 1 日午餐时间重叠。' + detail + '</span></p>';
+function lunchNotice(shibaken,tables) {
+  if (!shibaken || !tables || shibaken.date !== tables.date) return '';
+  const reservations = [
+    {name:'Shibaken', together:shibaken, start:minutesAt(shibaken.time)},
+    {name:'TABLES CAFE', together:tables, start:minutesAt(tables.time)}
+  ].sort((a,b)=>a.start-b.start);
+  const [first,next] = reservations;
+  if (!Number.isFinite(first.start) || !Number.isFinite(next.start)) return '';
+  const duration = first.together.confirmation?.minutes;
+  const gap = next.start - first.start;
+  if (duration ? gap >= duration : gap >= 60) return '';
+  const detail = duration
+    ? first.name + ' ' + first.together.time + '–' + mealEnds(first.together) + '，' + next.name + ' ' + next.together.time + ' 开始。'
+    : first.name + ' ' + first.together.time + '，' + next.name + ' ' + next.together.time + '。';
+  const title = longDate(shibaken.date) + '午餐时间' + (duration || !gap ? '重叠。' : '可能重叠。');
+  return '<p class="overlap">' + icon('alert') + '<span>' + title + detail + '</span></p>';
 }
 
 function confirmationDetails(b) {
-  const c = b.confirmation;
+  const c = b.confirmation || {};
   const yen = value => value.toLocaleString('ja-JP') + ' 日元';
+  const payment = c.payment || (c.pdf && c.systemFee != null ? '餐费到店支付。' : '');
+  const systemFee = c.systemFee != null
+    ? '已收系统费 ' + yen(c.systemFee) + '（全员合计）。' +
+      (c.feePolicy || (c.pdf ? '取消或更改人数不退。' : '')) : '';
+  const details = [payment, c.extra, systemFee].filter(Boolean).join(' ');
+  const duration = c.minutes ? ' · ' + c.minutes + ' 分钟 · 至 ' + mealEnds(b) : '';
+  const course = [c.method,c.course].filter(Boolean).join(' · ');
   return '<div class="confirmation"><div class="confirmed">' + icon('check') +
-    (b.edited?'本机记录已修改 · 原确认单未变':'已确认 · ' + c.minutes + ' 分钟 · 至 ' + mealEnds(b)) + '</div>' +
-    '<div class="course">' + escapeHtml(c.course) +
-    (c.price != null ? '<span>' + yen(c.price) + ' / 人（含税）</span>' : '') + '</div>' +
-    '<details><summary>费用与取消须知</summary>' +
-    '<p>餐费到店支付。' + escapeHtml(c.extra) + '本单预订时已收系统费 ' +
-    yen(c.systemFee) + '（全员合计），取消或更改人数不退。</p>' +
-    '<p>' + escapeHtml(c.policy) + '</p><a href="tel:' + c.phone + '">联系餐厅 ' + c.phone + '</a>' +
-    '</details></div>';
+    (b.edited?'本机记录已修改 · 原确认单未变':'已确认' + duration) + '</div>' +
+    (course || c.price != null || c.total != null ?
+      '<div class="course">' + escapeHtml(course) +
+      (c.price != null ? '<span>' + yen(c.price) + ' / 人（含税）</span>' : '') +
+      (c.total != null ? '<span>合计 ' + yen(c.total) + '</span>' : '') + '</div>' : '') +
+    (details || c.policy || c.phone ? '<details><summary>费用与取消须知</summary>' +
+      (details ? '<p>' + escapeHtml(details) + '</p>' : '') +
+      (c.policy ? '<p>' + escapeHtml(c.policy) + '</p>' : '') +
+      (c.phone ? '<a href="tel:' + c.phone + '">联系餐厅 ' + c.phone + '</a>' : '') +
+      '</details>' : '') + '</div>';
 }
 
 function editAction(r,shared) {
-  const local = !shared && bookings?.has(r.id);
+  if (!bookings) return '';
+  const local = !shared && bookings.has(r.id);
   const cmd = shared ? 'edit' : local ? 'editPrivate' : 'fromPlace';
   return '<button class="action edit-booking" data-book="'+cmd+'" data-id="'+(shared?.id||r.id)+'">'+icon('edit')+'编辑预约</button>';
 }
@@ -732,6 +780,7 @@ function bookingDetails(r,shared=null,inDetail=false) {
   if (shared) return sharedBook.summary(shared,r,inDetail);
   const b = bookings?.get(r.id);
   const day = dayFor(r);
+  if(!b && !inDetail) return '';
   const info = '<div class="booking-data"><span><small>预约时间</small><strong>' +
     (b ? shortDate(day.id) + ' ' + b.time : shortDate(day.id) + ' · 未导入') +
     '</strong></span><span><small>人数</small><strong>' + (b ? b.party + ' 人' : '未导入') +
@@ -739,16 +788,17 @@ function bookingDetails(r,shared=null,inDetail=false) {
     (b ? '<button class="booking-copy" data-copy="' + r.id + '" aria-label="复制预约码 ' + escapeHtml(b.code) +
     '"><strong>' + escapeHtml(b.code) + '</strong>' + icon('copy') + '</button>' :
     '<button class="unlock-code" data-privacy>' + icon('lock') + '导入</button>') + '</span></div>';
-  const platformLink = b ? outLink(b.custom || b.order,b.email && !b.custom ? 'Tabelog 预约列表' : '查看预约单','ticket') :
+  const order = b?.custom || b?.order;
+  const platformLink = b ? (order ? outLink(order,b.email && !b.custom ? 'Tabelog 预约列表' : '查看预约单','ticket') : '') :
     inDetail ? '<button class="action" data-privacy>' + icon('ticket') + '导入预约单</button>' :
     '<button class="action" data-book="fromPlace" data-id="'+r.id+'">' + icon('edit') + '填写预约</button>';
-  const pdf = b?.confirmation;
-  return info + (pdf ? confirmationDetails(b) : '') +
+  const pdf = b?.confirmation?.pdf;
+  return info + (b ? confirmationDetails(b) : '') +
     '<div class="booking-actions">' + outLink(placeUrl(r),'Google Maps','map','primary') +
-    (pdf ? outLink(receiptUrl(pdf),'确认单 PDF','ticket') : platformLink) + '</div>' +
+    (pdf ? outLink(receiptUrl(b.confirmation),'确认单 PDF','ticket') : platformLink) + '</div>' +
     (b ? '<div class="booking-more">' + (pdf ? platformLink : '') +
     (b.email ? outLink(b.email,'确认邮件','mail') : '') +
-    '<button class="minor" data-book="local" data-id="' + r.id + '">共享此单</button>' +
+
     '<button class="minor" data-change-link="' + r.id + '">编辑链接</button></div>' : '');
 }
 
@@ -762,27 +812,8 @@ function restaurantCard(r) {
     '<button class="heart" data-favorite="' + r.id + '" aria-label="收藏 ' + r.name + '" aria-pressed="' + favorites.has(r.id) + '">' + icon('heart') + '</button></article>';
 }
 
-function renderExploreList() {
-  const art = main.querySelector('.page-head .art');
-  if (art) art.outerHTML = cityIcon(explore.region) || portrait(speaker);
-  const search = explore.query.trim().toLocaleLowerCase();
-  const matches = restaurants.filter(r =>
-    (explore.region === 'all' || r.region === explore.region) &&
-    (!explore.savedOnly || favorites.has(r.id)) &&
-    [r.name, r.subtitle, r.city, r.area].join(' ').toLocaleLowerCase().includes(search)
-  );
-  document.querySelector('#result-count').textContent = matches.length + ' 家';
-  document.querySelector('#restaurant-results').innerHTML = matches.map(restaurantCard).join('') ||
-    '<p class="card empty">没有符合条件的餐厅。</p>';
-}
-
-function explorePage() {
-  return heading('探索餐厅','按城市查找并收藏餐厅。') +
-    '<label class="searchbox">' + icon('search') + '<input class="field search" id="search" type="search" placeholder="搜索餐厅、料理或区域" aria-label="搜索餐厅、料理或区域" value="' +
-    escapeHtml(explore.query) + '"></label><div class="filters"><select class="field" id="explore-region" aria-label="按城市筛选">' +
-    selectOptions(cityOptions, explore.region) + '</select><button class="pill" data-saved aria-pressed="' + explore.savedOnly + '">' +
-    icon('heart') + '只看收藏</button></div><div class="section-head"><h2>餐厅</h2><span id="result-count" aria-live="polite"></span></div><div class="explore-grid" id="restaurant-results"></div>';
-}
+function renderExploreList() { Field.paint(); }
+function explorePage() { return Field.explorePage(); }
 
 function placeStyle(place) {
   const name = (place.category || '') + ' ' + place.name;
@@ -808,7 +839,9 @@ const slots=days.flatMap(day=>day.id===splitDate?
   [['lunch','午餐 · 神户'],['evening','晚上 · 东京']].map(([part,label])=>[day.id+'_'+part,'1/4 '+label]):
   [[day.id,shortDate(day.id)+' '+day.theme]]);
 function savedFields(p){
-  return {cityOverride:['大阪','东京','神户','姬路','京都','其他地区'].includes(p.cityOverride)?p.cityOverride:'',source:String(p.source||'').slice(0,100), liked:p.liked===true,
+  const coords = Array.isArray(p.coords) && p.coords.length===2 && p.coords.every(Number.isFinite) &&
+    Math.abs(p.coords[0])<=85 && Math.abs(p.coords[1])<=180 && (p.coords[0]||p.coords[1]) ? p.coords : null;
+  return {coords,cityOverride:['大阪','东京','神户','姬路','京都','其他地区'].includes(p.cityOverride)?p.cityOverride:'',source:String(p.source||'').slice(0,100), liked:p.liked===true,
     slot:typeof p.slot==='string' && /^202[67]-\d\d-\d\d(?:_lunch|_evening)?$/.test(p.slot)?p.slot:''};
 }
 function placeRows(){
@@ -864,7 +897,7 @@ function collectionPage(){
     return '<select class="field" aria-label="'+label+'" data-shelf="'+key+'"><option value="">'+label+'</option>'+
       [...new Set(rows.map(r=>r[key]))].map(v=>'<option '+(shelf[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select>';
   }
-  return heading('我的地点','从 Google Maps 选店，安排每天的行程。')+
+  return heading('我的地点','收藏、投票，或从 Google Maps 导入地点。')+Ballot.panel()+Field.shelf()+
     '<div class="pin-import"><label class="action primary">'+icon('map')+'导入 Google 收藏<input id="import-map-lists" type="file" multiple accept=".zip,.csv,.json,.geojson"></label>'+
     '<button class="action" data-single-place>＋ 添加地点</button></div>'+
     '<details class="takeout" '+(rows.length?'':'open')+'><summary>如何导入 Google 收藏？</summary>'+
@@ -886,12 +919,19 @@ function showSinglePlace(){
 function addMapLists(items){
   const known=new Set(placeRows().map(p=>p.url)), next=mapLists.slice();
   for(const item of items){
-    if(!item||known.has(item.url)) continue;
+    if(!item)continue;
+    if(known.has(item.url)) {
+      if(item.coords) {
+        const i=next.findIndex(row=>row.url===item.url&&!row.coords);
+        if(i>=0)next[i]={...next[i],coords:item.coords};
+      }
+      continue;
+    }
     known.add(item.url);
     next.push(item);
   }
   const count=next.length-mapLists.length;
-  if(count && !writeLocal('map-lists',next)) return;
+  if(!writeLocal('map-lists',next)) return;
   mapLists=next;
   shelf={q:'',kind:'',city:'',mode:'all'};
   render();
@@ -910,6 +950,7 @@ function showMapPlace(key) {
     (place.address ? '<address>'+escapeHtml(place.address)+'</address>' :
       '<p>链接中没有地址，可在 Google Maps 查看后补充。</p>')+
     '<div class="sheet-actions">'+outLink(place.url,'Google Maps','map','primary')+
+    (place.coords ? '<button class="action" data-field-map="saved-'+key+'">'+icon('compass')+'看附近</button>' : '')+
     (place.address ? '<button class="action" data-address-key="'+key+'">'+icon('copy')+'复制地址</button>' : '')+
     '<button class="action" data-schedule="'+key+'">'+icon('calendar')+(place.slot?'调整日期':'加入行程')+'</button></div><p role="status"></p></div><details class="place-editor" '+(place.address?'':'open')+'><summary>编辑名称和地址</summary>'+
     '<form class="collection-form" id="edit-place" data-key="'+key+'"><label>名称<input name="name" class="field" required maxlength="140" value="'+escapeHtml(place.name)+'"></label>'+
@@ -952,8 +993,8 @@ function mapPage() {
   const region = day ? activeRegion(day) : mapRegion;
   const split = day?.id===splitDate;
   const tickets = globalThis.sharedBook?.cards(mapDay,split ? period : '',mapRegion,places) || '';
-  const map = places.length ? mapDeck(places,tickets) :
-    (scenes[region] ? cityPrint(region,null) : '') + tickets;
+  const map = region === 'tokyo' ? cityPrint(region,null)+tickets : Nearby.html(day || null,false) +
+    Field.atlasPanel(places,region) + Field.tickets(places,tickets);
   const cities = new Set(places.map(place=>place.region));
   const mapCity = cities.size === 1 ? places[0].region : !cities.size ? region :
     mapStyle === 'guide' && cities.has(zoomRegion) ? zoomRegion : '';
@@ -968,15 +1009,17 @@ function stopCard(place, index) {
   const restaurant = Boolean(place.kind);
   const privateOnly = index === undefined;
   const shared = restaurant && !privateOnly ? linkedBooking(place) : null;
-  const art = tile('spots',dishTiles[place.id]);
+  const art = stopArt(place);
   const count = '<span>' + (index+1) + '</span>';
   const badge = privateOnly ? art : restaurant ? '<div class="number">' + art + count + '</div>' :
     '<button class="number landmark" data-map-point="' + place.id + '" aria-label="在地图上定位' + place.name + '">' + art + count + '</button>';
   const title = restaurant ? '<button class="stop-title" data-detail="' + place.id + '" aria-haspopup="dialog"'+
     (privateOnly ? ' data-private-only' : '')+'>' + escapeHtml(shared?.name || place.name) + icon('next') + '</button>' :
-    '<strong class="stop-title">' + place.name + '</strong>';
+    '<button data-field-open="'+place.id+'" class="stop-title">' + place.name + icon('next')+'</button>';
   const district = districts[areaOf[place.id]].name;
-  const caption = place.city+' · '+district+' · '+(restaurant ? platforms[place.id] : place.id === 'engyoji' ? '可选景点' : '景点');
+  const locked = restaurant && !bookings?.has(place.id) && !shared;
+  const caption = locked ? '<span class="paper-confirmed">'+icon('check')+'已确认</span> · '+place.area+' · '+platforms[place.id] :
+    place.city+' · '+district+' · '+(restaurant ? platforms[place.id] : '可选景点');
   const locate = privateOnly ? '' : '<button class="minor" data-map-point="' + place.id + '">定位</button>';
   const body = restaurant ? bookingDetails(place,shared) : '<div class="landmark-actions">' + outLink(placeUrl(place),'Google Maps','map') + '</div>';
   return '<article class="stop-card" tabindex="-1"' + (restaurant ? ' data-deck' : '') + (privateOnly ? '' : ' id="card-' + place.id + '"') + '>' +
@@ -984,16 +1027,24 @@ function stopCard(place, index) {
     '</div>' + body + '</article>';
 }
 
-function mapDeck(places,tickets='') {
-  const conflict = bookings && !places.some(p=>['shibaken','tables'].includes(p.id) && linkedBooking(p)) && places.some(p=>p.id === 'shibaken') && places.some(p=>p.id === 'tables');
-  const notice = conflict ? lunchNotice() : '';
+function mapDeck(places,tickets='',part='all') {
+  const bookingAt = id => {
+    const place = places.find(item=>item.id === id);
+    return place && (linkedBooking(place) || bookings?.get(id));
+  };
+  const lunchPair = ['shibaken','tables'].every(id=>places.some(p=>p.id===id));
+  const missing = places.some(p=>p.kind && !bookingAt(p.id));
+  const notice = (lunchPair && (!bookingAt('shibaken')||!bookingAt('tables')) ?
+    '<p class="overlap">'+icon('alert')+'元旦两笔午餐时间冲突，均已保留。</p>' :
+    lunchNotice(bookingAt('shibaken'),bookingAt('tables'))) +
+    (missing ? '<button class="paper-unlock" data-privacy>'+icon('lock')+'从本机导入时间、人数和预约码'+icon('next')+'</button>':'');
   const controls = '<div class="map-switch" role="group" aria-label="地图样式">' +
     ['guide','street'].map((mode,i)=>'<button data-map-style="'+mode+'" aria-pressed="'+(mapStyle===mode)+'">'+
       (i ? '街道' : '插画')+'</button>').join('') + '</div>';
+  if(part!=='map') return '<div class="ticket-list">' + notice + tickets + places.map(stopCard).join('') + '</div>';
   const content = mapStyle === 'guide' ? atlas(places,zoomRegion) :
     '<div id="leaflet-map" role="region" aria-label="街道地图"></div><p class="map-message" id="map-message">街道地图加载中…</p>';
-  return '<div class="travel-layout"><div class="map-panel"><div class="map-frame" id="route-map">' + content + controls +
-    '</div></div><div class="ticket-list">' + notice + tickets + places.map(stopCard).join('') + '</div></div>';
+  return '<div class="map-frame" id="route-map">'+content+controls+'</div>';
 }
 
 function highlightPoint(id, move=true, group=false) {
@@ -1110,14 +1161,14 @@ function showDetail(id,privateOnly=false,saved='') {
   const local = bookings?.get(id);
   const day = shared?.date || dayFor(r).id;
   const address = shared?.address || r.address;
-  const label = shared ? '同行簿' : local ? '本机预约' : '预约信息';
+  const label = shared ? (shared.local?'本机补充':'同行簿') : local ? '本机预约' : '已确认预约';
   const more = shared && local ? '<button class="book-back" data-detail="'+id+'" data-private-only>查看本机原单</button>' : '';
-  const invite = shared ? '<button class="book-back" data-book="invite">邀请同行</button>' : '';
+
   sheetContent('<div class="venue-head">'+photo(r,'cover')+'<div>'+cityChip(r.city+' · '+r.area,r.region)+
     '<h2 id="detail-title">'+escapeHtml(shared?.name || r.name)+'</h2><p>'+r.subtitle+'</p></div></div>'+
     (saved ? '<p class="saved-line" role="status">'+icon('check')+escapeHtml(saved)+'</p>' : '')+
     '<section class="reservation-panel"><div class="reservation-heading"><h3>'+label+'</h3>'+
-    editAction(r,shared)+'</div>'+bookingDetails(r,shared,true)+'</section>'+
+    editAction(r,shared)+'</div>'+(!local&&!shared?'<button class="action field-venue" data-privacy>'+icon('lock')+'导入私人预约信息</button>':bookingDetails(r,shared,true))+'</section>'+
     '<dl class="venue-info"><div><dt>日期</dt><dd>'+longDate(day)+' · 日本时间</dd></div>'+
     '<div><dt>地址</dt><dd>'+escapeHtml(address)+'</dd></div>'+
     '<div><dt>交通</dt><dd>'+r.access+'</dd></div>'+
@@ -1127,13 +1178,14 @@ function showDetail(id,privateOnly=false,saved='') {
     outLink(shared && (shared.address!==r.address || shared.map && shared.map!==placeUrl(r)) ? sharedBook.mapFor(shared) : googleMaps(r),'导航','compass')+
     '<button class="action" data-locate="'+r.id+'">'+icon('map')+'地图定位</button>'+
     '<button class="action" data-favorite="'+r.id+'" aria-pressed="'+favorites.has(r.id)+'">'+icon('heart')+'收藏</button></div>'+
-    '<div class="venue-footer">'+more+invite+'</div>');
+    '<button class="action field-venue" data-field-open="'+r.id+'">'+icon('compass')+'料理、点单与店铺指南</button><div class="venue-footer">'+more+'</div>');
   activeRestaurant = id;
 }
 
 const renderers = {itinerary, explore:explorePage, map:mapPage, collection:collectionPage};
 
 function render() {
+  TripMap.destroy();
   if (leafletMap) {
     leafletMap.remove();
     leafletMap = undefined;
@@ -1143,10 +1195,12 @@ function render() {
     if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
+  document.getElementById('privacy').setAttribute('aria-label','预约簿');
   document.getElementById('privacy').innerHTML = icon('ticket') + '预约簿';
   main.innerHTML = renderers[page]();
   void refreshWeather();
   if (page === 'explore') renderExploreList();
+  if (document.getElementById('street-map')) Nearby.mount();
   if (document.querySelector('#leaflet-map')) setupMap();
 }
 
@@ -1174,6 +1228,15 @@ document.addEventListener('click', event => {
   }
   if (!button) return;
   const data = button.dataset;
+  if (data.budget!==undefined) return Budget.open();
+  if (data.backup!==undefined && bookings) {
+    const file=new Blob([JSON.stringify({trip:'kansai-2026',bookings:[...bookings.values()]},null,2)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.download='kansai-confirmations-private.json';
+    a.href=URL.createObjectURL(file);a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    return;
+  }
   if (data.weatherAll!==undefined) return sheetContent(allWeather());
   if (data.singlePlace!==undefined) return showSinglePlace();
   if (data.mode) {shelf.mode=data.mode;render();return}
@@ -1191,7 +1254,7 @@ document.addEventListener('click', event => {
     dialog.close();
     if(data.pick && page==='itinerary'){
       const [date,part]=data.pick.split('_');
-      selectedDay=date;speaker='C';if(part) period=part;
+      selectedDay=date;if(part) period=part;
     }
     render();
     showToast(data.pick?'已加入 '+slots.find(s=>s[0]===data.pick)[1]:'已移出行程');
@@ -1209,13 +1272,14 @@ document.addEventListener('click', event => {
   if (data.artRegion) sheetContent(artView(data.artRegion));
   if (data.lookAt !== undefined) focusArtwork(button);
   if (data.page) {
-    if (data.page === 'map' && page === 'itinerary') {
+    if (data.page === 'map' && page !== 'map') {
       mapStyle = 'guide';
       const day = currentDay();
-      mapDay = day.places.length ? selectedDay : 'all';
-      mapRegion = day.places.length ? 'all' : activeRegion(day);
+      mapDay = selectedDay;
+      mapRegion = 'all';
     }
     zoomRegion = data.page === 'map' && mapDay !== 'all' ? currentDay().region : '';
+    if(data.page==='explore' && page==='itinerary') Field.useDay(currentDay());
     goTo(data.page);
   }
   if (button.hasAttribute('data-privacy')) showPrivacy();
@@ -1226,17 +1290,19 @@ document.addEventListener('click', event => {
   if (data.mapStyle) {
     mapStyle = data.mapStyle;
     render();
+    Field.showAtlas();
     document.querySelector('[data-map-style="'+mapStyle+'"]')?.focus({preventScroll:true});
   }
   if (data.zoomRegion !== undefined) {
     zoomRegion = data.zoomRegion;
     render();
+    Field.showAtlas();
   }
   if (data.period && currentDay().id === splitDate) {
     const calendar = document.querySelector('#calendar');
     const offset = calendar?.scrollLeft;
     period = data.period;
-    if (!linesFor(currentDay())[speaker]) speaker = 'C';
+    
     render();
     if (calendar) document.querySelector('#calendar').scrollLeft = offset;
     main.querySelector('[data-period="'+period+'"]').focus({preventScroll:true});
@@ -1244,7 +1310,7 @@ document.addEventListener('click', event => {
   if (data.day) {
     const oldPosition = document.querySelector('#calendar').scrollLeft;
     selectedDay = data.day;
-    speaker = 'C';
+    
     mapStyle = 'guide';
     zoomRegion = currentDay().region;
     mapRegion = 'all';
@@ -1272,17 +1338,8 @@ document.addEventListener('click', event => {
     button.setAttribute('aria-pressed', explore.savedOnly);
     renderExploreList();
   }
-  if (data.locate) {
-    const place = restaurants.find(r => r.id === data.locate);
-    mapRegion = place.region;
-    mapDay = 'all';
-    mapFocus = place.id;
-    zoomRegion = '';
-    mapStyle = 'street';
-    dialog.close();
-    goTo('map');
-  }
-  if (data.mapPoint) highlightPoint(data.mapPoint);
+  if (data.locate) Field.locate(data.locate);
+  if (data.mapPoint) Field.locate(data.mapPoint);
   if (data.pin) {
     const card = document.getElementById('card-'+data.pin);
     highlightPoint(data.pin, false, Boolean(data.area));
@@ -1291,6 +1348,7 @@ document.addEventListener('click', event => {
   }
   if (data.guideFood) {
     explore = {query:'', region:data.guideFood === 'himeji' ? 'all' : data.guideFood, savedOnly:false};
+    Field.useDay(currentDay());
     goTo('explore');
   }
 });
@@ -1348,26 +1406,26 @@ function readCsv(text) {
 function readPlaces(text,filename='') {
   const source=filename.split('/').pop().replace(/\.[^.]+$/,'');
   const result=[];
-  function add(name,url,address,category,group=source){
+  function add(name,url,address,category,group=source,coords,cityOverride){
     url=cleanMapsUrl(url);
     if(!url || /\/maps\/(?:placelists|shared|lists)\b/.test(url)) return;
     const title=String(name||'').trim() || mapsTitle(url);
     if(!title) return;
-    result.push(cleanMapList({title,url,address,category,source:group}));
+    result.push(cleanMapList({title,url,address,category,source:group,coords,cityOverride}));
   }
   text=text.trim();
   if(/^(?:\{|\[)/.test(text) && !/\.csv$/i.test(filename)){
     const obj=JSON.parse(text);
     for(const f of obj.features||[]){
       const p=f?.properties||{};
-      add(p.location?.name||p.name||p.Title,p.google_maps_url||p.url,p.location?.address||p.address,p.category);
+      add(p.location?.name||p.name||p.Title,p.google_maps_url||p.url,p.location?.address||p.address,p.category,source,f.geometry?.type==='Point'?f.geometry.coordinates.slice(0,2).reverse():null);
     }
     for(const group of obj.mapLists||[]){
       if(group.places?.length){
-        for(const p of group.places) add(p.name,p.url,p.address,p.category||p.type,group.title);
+        for(const p of group.places) add(p.name,p.url,p.address,p.category||p.type,group.title,p.coords,p.cityOverride);
       } else add(group.title,group.url,group.address,group.category);
     }
-    for(const p of Array.isArray(obj)?obj:obj.places||[]) add(p.name||p.title,p.url,p.address,p.category);
+    for(const p of Array.isArray(obj)?obj:obj.places||[]) add(p.name||p.title,p.url,p.address,p.category,p.source,p.coords,p.cityOverride);
   } else {
     let cols=[];
     for(const row of readCsv(text)){
@@ -1452,7 +1510,7 @@ document.addEventListener('change', event => {
       if (mapRegion !== 'all') mapDay = 'all';
     } else {
       mapDay = field.value;
-      if (mapDay !== 'all') { mapRegion = 'all'; selectedDay = mapDay; speaker = 'C'; zoomRegion = currentDay().region; }
+      if (mapDay !== 'all') { mapRegion = 'all'; selectedDay = mapDay;  zoomRegion = currentDay().region; }
     }
     render();
     document.getElementById(field.id)?.focus({preventScroll:true});
@@ -1463,6 +1521,7 @@ dialog.addEventListener('click', event => {
   if (event.target === dialog) dialog.close();
 });
 dialog.addEventListener('close', () => {
+  if (activeRestaurant) main.querySelectorAll('[data-field-like="'+activeRestaurant+'"]').forEach(el=>el.setAttribute('aria-pressed',favorites.has(activeRestaurant)));
   if (page === 'explore' && activeRestaurant) {
     const cardFavorite = document.querySelector('[data-favorite="' + activeRestaurant + '"]');
     cardFavorite?.setAttribute('aria-pressed', favorites.has(activeRestaurant));
@@ -1472,12 +1531,33 @@ dialog.addEventListener('close', () => {
   detailContent.replaceChildren();
 });
 
+</script>
+<script src="travellers.js?v=paper17"></script>
+<script src="culture.js?v=paper17"></script>
+<script src="scenery.js?v=paper17"></script>
+<script src="lifestyle.js?v=paper17"></script>
+<script src="food.js?v=paper17"></script>
+<script src="dining.js?v=paper17"></script>
+<script src="photos.js?v=paper17"></script>
+<script src="map.js?v=paper17"></script>
+<script src="ballot.js?v=paper17"></script>
+<script src="budget.js?v=paper17"></script>
+<script src="field.js?v=paper17"></script>
+<script src="nearby.js?v=paper17"></script>
+<script>
 render();
 restoreBookings();
+Ballot.init();
 globalThis.addEventListener?.('hashchange', () => {
   if (location.hash === '#bookings') showPrivacy();
 });
 </script>
-<script src="shared.js?v=decks1"></script>
+<script src="shared.js?v=paper17"></script>
+<script>if(sharedBook.personal().length)render()</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./offline.js').catch(()=>{});
+}
+</script>
 </body>
 </html>
