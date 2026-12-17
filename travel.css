@@ -93,41 +93,6 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .city{font-size:12px;font-weight:600;color:var(--blue)}
 .city.kobe{color:#bd2914}
 .city.himeji{color:#146648}
-/* Illustrated neighborhood map. Keep the toggle outside the painting. */
-.travel-layout{display:grid;gap:22px;align-items:start;grid-template-columns:minmax(0,1.26fr) minmax(335px,1fr)}
-.map-panel{min-width:0;position:sticky;top:15px}
-.map-frame{position:relative;isolation:isolate;overflow:hidden;border:1px solid #e0dedb;border-radius:19px;background:white;padding-bottom:48px}
-.atlas,.map-frame #leaflet-map{position:relative;width:100%;aspect-ratio:1.5;isolation:isolate;overflow:hidden}
-.map-frame #leaflet-map{min-height:300px}
-.painted-map{position:absolute;inset:0;width:100%;height:100%;cursor:zoom-in}
-.painted-map img,.art-window img{width:100%;height:auto;display:block}
-.painted-map:focus-visible{outline-offset:-4px}
-.painted-map .icon{position:absolute;bottom:9px;right:9px;background:#fffc;border-radius:50%;width:29px;height:29px;padding:6px;box-shadow:0 1px 4px #14201825}
-.painted-map:hover .icon{background:white;color:var(--blue)}
-.guide-pin{position:absolute;min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;padding-inline:8px 12px;transform:translate(-50%,-50%);font-size:14px;line-height:1.1;white-space:nowrap;font-weight:650;border-radius:24px;isolation:isolate}
-.guide-pin::before{content:"";position:absolute;inset:4px 0;z-index:-1;background:white;box-shadow:0 2px 7px #13231838,0 0 0 1px #22341b1c;border-radius:24px}
-.guide-pin>.icon{width:21px;height:24px;fill:var(--tomato);color:var(--tomato);stroke-width:1.5;transition:transform .15s ease}
-.guide-pin>.icon circle{fill:white;stroke:none}
-.pin-title{display:flex;align-items:center;gap:3px;color:var(--ink)}
-.pin-title b{display:grid;place-items:center;background:var(--ink);border-radius:50%;font-size:11px;width:18px;height:18px;color:white;text-shadow:none;margin-left:2px}
-.pin-title .icon{width:14px;height:14px}
-.guide-pin:is(:hover,.is-active,:focus-visible)>.icon{transform:translateY(-3px) rotate(-7deg);color:var(--blue);fill:var(--blue)}
-.guide-pin:is(:hover,.is-active,:focus-visible) .pin-title{color:var(--blue)}
-.guide-pin:is(.is-active,:focus-visible)::before{box-shadow:inset 0 0 0 2px var(--blue),0 3px 9px #15285535}
-.guide-pin.is-active .pin-title b{background:var(--blue)}
-.map-caption{position:absolute;bottom:0;left:14px;height:48px;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
-.map-switch{position:absolute;z-index:450;right:8px;bottom:6px;display:flex;align-items:center}
-.map-switch button,.map-back{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;height:36px;padding-inline:15px;border-radius:24px}
-.map-switch button[aria-pressed=true]{background:var(--ink);color:white}
-.map-back{padding:0;color:var(--ink)}
-.map-back .icon{width:16px;transform:rotate(180deg)}
-.map-message{z-index:450;position:absolute;inset:auto 13px 83px;background:#fffffff0;text-align:center;font-size:12px;line-height:1.6;padding:8px;border-radius:10px}
-.map-frame .leaflet-control-zoom{border:0;border-radius:10px;overflow:hidden;box-shadow:0 1px 8px #342b1a22}
-.map-frame .leaflet-control-attribution{font-size:10px}
-.map-popup button{border:1px solid var(--rule);padding:6px 10px;border-radius:8px;background:white;margin-top:6px}
-.pin-head{background:var(--tomato);display:grid;place-items:center;width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:2px solid white;box-shadow:-2px 3px 5px #29170033}
-.pin-head b{transform:rotate(45deg);color:white;font-size:13px}
-.pin-head.landmark{background:var(--blue)}
 /* Bookings and attractions */
 .ticket-list{min-width:0;display:grid;gap:14px}
 .stop-card,.card,.restaurant{border:1px solid #dededc;border-radius:18px;background:white;min-width:0}
@@ -138,7 +103,6 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 .stop-header div{min-width:0}
 .stop-header .art,.number{width:60px;flex:none}
 .number{position:relative}
-.number span:last-child{position:absolute;background:var(--ink);color:white;right:-3px;bottom:0;width:21px;height:21px;display:grid;place-items:center;font-weight:600;font-size:11px;border-radius:50%;border:1.5px solid white}
 .stop-title{font-size:17px;letter-spacing:-.02em;line-height:1.3;font-weight:700;text-align:left;display:flex;align-items:center;gap:4px}
 .stop-title .icon{width:15px;height:15px;color:var(--muted)}
 .stop-header p,.sheet .stop-header p{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
@@ -225,13 +189,6 @@ main{min-height:76dvh;padding-bottom:calc(var(--nav) + 30px)}
 /* Detail and import sheets */
 dialog{padding:0;border:1px solid var(--rule);border-radius:22px;color:var(--ink);background:white;width:min(100%,530px);max-width:none;margin:auto;max-height:88dvh;overscroll-behavior:contain}
 dialog::backdrop{background:#1f1f1e80}
-dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21px;max-height:92dvh}
-.sheet .art-view h2{font-size:20px;margin:-42px 44px 18px 0;line-height:30px}
-.art-window{aspect-ratio:1.5;border-radius:12px;overflow:hidden}
-.art-sights{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:14px}
-.art-sights button{min-height:40px;font-size:14px;padding-inline:13px;border-radius:22px;background:#f4f3f1;white-space:nowrap}
-.art-sights button[aria-pressed=true]{color:white;background:var(--ink)}
-@media(prefers-reduced-motion:no-preference){.art-window img{transition:transform .36s ease-out}}
 .sheet{padding:15px 20px calc(24px + env(safe-area-inset-bottom))}
 .sheet-top{display:flex;justify-content:flex-end;margin:0 -5px 5px}
 .sheet .cover{margin:-21px 0 12px}
@@ -266,8 +223,7 @@ dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21p
   .section:has(.collection-form)>.collection-form{align-content:start}
 }
 @media(max-width:759px){
-  .travel-layout,.explore-grid{grid-template-columns:minmax(0,1fr);gap:15px}
-  .map-panel{position:static}
+  .explore-grid{grid-template-columns:minmax(0,1fr);gap:15px}
   .scene{--headroom:85px;padding:var(--headroom) 0 24px;gap:2%;min-height:calc(136px + min(28vw,158px))}
   .speaker{width:23.5%}
   .scene[data-size="2"] .speaker{width:clamp(23.5%,28vw,158px)}
@@ -281,11 +237,6 @@ dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21p
   .date{min-width:40px;min-height:48px}
   .date strong{font-size:14px}
   .calendar{padding-block:8px}
-  .guide-pin{font-size:13px;gap:2px;padding-inline:6px 9px}
-  .guide-pin::before{inset-block:7px}
-  .guide-pin>.icon{width:17px;height:20px}
-  .art-sights button{font-size:13px;padding-inline:11px}
-  .map-frame{border-radius:15px}
   .restaurant-main{display:flex;align-items:center;gap:16px;padding:16px 50px 16px 14px}
   .restaurant-copy h3{font-size:16px}
   .cover .art{width:clamp(80px,24vw,126px)}
@@ -316,8 +267,6 @@ dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21p
   .booking-copy{gap:2px}
   .speech{padding-inline:7px}
   .speech strong{font-size:12px}
-  .pin-title b{width:15px;height:15px}
-  .guide-pin{font-size:12px}
   .restaurant-main{gap:10px;padding-right:40px}
   .restaurant-copy h3{font-size:15px}
   .date{min-width:37px}
@@ -331,10 +280,6 @@ dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21p
   .dayhead span:last-child{font-size:10px}
 }
 
-/* The Tokyo illustration has no invented reservations or pins. */
-.city-print{max-width:768px;margin-inline:auto}
-.print-hint{position:absolute;right:15px;bottom:0;line-height:48px;font-size:14px;font-weight:600}
-.city-print+.day-shared{max-width:768px;margin:18px auto}
 .sheet .book-title{margin:-41px 45px 15px 0;font-size:23px;line-height:32px;overflow-wrap:anywhere}
 .shared-actions,.local-tools,.shared-top,.shared-code{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .shared-actions{margin-top:13px}
@@ -377,8 +322,6 @@ dialog:has(.art-view){width:min(92vw,808px,120dvh);margin:auto;border-radius:21p
 @media(max-width:380px){.book-actions .action{font-size:13px;padding-inline:9px}}
 
 /* Restaurant cards share a keyboard-accessible title button and a larger touch target. */
-.map-frame:not(:has(.map-caption)) .map-switch{left:0;right:0;justify-content:center}
-.map-frame:not(:has(.map-caption)) .map-switch button{min-width:78px}
 [data-deck]{cursor:pointer}
 [data-deck] :is(details,p a){cursor:auto}
 [data-deck] .stop-title,.venue-head,.sheet .book-title{overflow-wrap:anywhere}

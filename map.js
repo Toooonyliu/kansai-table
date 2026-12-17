@@ -3,10 +3,9 @@
 window.TripMap = (() => {
   'use strict';
 
-  const stampSize = 42;
   const maxZoom = 19;
   const osaka = [34.693, 135.502];
-  const categoryArt = {寺社: 0, 高空: 1, 逛店: 2, 茶咖: 3, 餐饮: 4, 公园: 5, 限定: 6};
+  const tokyo = [35.681, 139.767];
   let current = null;
 
   const style = document.createElement('style');
@@ -16,48 +15,106 @@ window.TripMap = (() => {
       --paper-map: #fffaf0;
       color: var(--ink-map);
       font: inherit;
-      background: #eceae0;
+      background: #f8f2df;
       isolation: isolate;
     }
-    #street-map .leaflet-tile-pane {filter: saturate(.72) contrast(.94)}
+    #street-map.trip-raster .leaflet-tile-pane {filter: saturate(.8) sepia(.13) contrast(.94)}
     #street-map .trip-stamp {
-      --ring: var(--ink-map);
-      display: grid;
-      place-items: center;
-      padding: 2px;
-      border: 2.5px solid var(--ring);
+      --ring: #3a3934;
+      display: block;
+      background: transparent;
+      border: none;
       box-sizing: border-box;
-      background: var(--paper-map);
-      border-radius: 50%;
-      box-shadow: 0 2px 5px #192d4140, 0 0 0 1.5px #fffefa;
+      overflow: visible;
     }
-    #street-map .trip-stamp.is-booked {--ring: #b93224}
-    #street-map .trip-stamp.is-chosen {--ring: #216143}
+    #street-map .is-booked {--ring: #ba3926}
+    #street-map .is-saved {--ring: #245d86}
+    #street-map .is-chosen {--ring: #15714d}
+    #street-map .trip-stamp-art {width: 100%; height: 100%}
+    #street-map .trip-stamp::before {
+      content: "";
+      position: absolute;
+      inset: auto 22% 1px;
+      height: 16%;
+      background: #53412c46;
+      border-radius: 50%;
+      filter: blur(1.3px);
+    }
     #street-map .trip-art {
+      position: relative;
+      display: grid;
       width: 100%;
       height: 100%;
-      border-radius: 50%;
-      background-image: url("stickers.jpg");
-      background-size: 400% 400%;
+      place-items: center;
+      filter: drop-shadow(0 .5px 1px #fffdf9) drop-shadow(0 2px 1.5px #49351340);
+    }
+    #street-map .paper-icon {
+      width: 100%;
+      height: 100%;
+      display: block;
+      max-width: none;
+      object-fit: contain;
       background-repeat: no-repeat;
+    }
+    #street-map .paper-icon.bare-pin {display: grid; place-items: center; color: var(--ring)}
+    #street-map .paper-icon.bare-pin .icon {width: 75%; height: 75%; fill: #fffaf0}
+    #street-map .trip-stamp:is(:focus-visible,:hover) .trip-art {
+      transform: translateY(-3px) scale(1.1);
+      transform-origin: 50% 100%;
+    }
+    #street-map .trip-stamp:focus-visible {outline: 2px dotted var(--ring); border-radius: 8px}
+    #street-map .trip-caption {
+      position: absolute;
+      top: calc(100% + 1px);
+      left: 50%;
+      transform: translateX(-50%);
+      font: 700 11px/1.25 "Hiragino Sans","PingFang SC",system-ui,sans-serif;
+      padding: 2px 5px;
+      border-radius: 5px;
+      max-width: 86px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ring);
+      background: #fffdf3ee;
+      box-shadow: 0 1px 2px #76694c36;
+    }
+    #street-map .trip-plain-pin {
+      display: block;
+      width: 18px;
+      height: 18px;
+      background: #fff;
+      border: 2.5px solid var(--ring);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
     }
     #street-map .trip-count, #street-map .trip-tick {
       display: grid;
       place-items: center;
       position: absolute;
-      top: -7px;
-      right: -7px;
+      top: -3px;
+      right: -5px;
       box-sizing: border-box;
-      min-width: 20px;
-      height: 20px;
+      min-width: 17px;
+      height: 17px;
       padding: 0 3px;
       font: 750 11px/1 system-ui,sans-serif;
-      border: 1.5px solid var(--paper-map);
+      border: 1.5px solid #fffdf5;
       border-radius: 99px;
       color: white;
       background: var(--ring);
+      box-shadow: 0 1px 2px #4033234a;
     }
-    #street-map .trip-count + .trip-tick {left: -6px; right: auto; top: auto; bottom: -6px}
+    #street-map .trip-count {
+      color: var(--ring);
+      background: #fffdf2;
+      border: 1px solid var(--ring);
+      right: -6px;
+      top: -4px;
+      min-width: 19px;
+      height: 19px;
+    }
+    #street-map .trip-count + .trip-tick {left: -3px; right: auto; top: -2px}
     #street-map .trip-start {
       box-sizing: border-box;
       background: #147abd;
@@ -95,7 +152,10 @@ window.TripMap = (() => {
       text-align: left;
     }
     #street-map .trip-choices button + button {border-top: 1px solid #e5ddd0}
-    #street-map .trip-choices button span {
+    #street-map .trip-choices .trip-art {width: 39px; height: 39px; flex: none}
+    #street-map .trip-choices .trip-name {min-width: 0; flex: 1}
+    #street-map .trip-choices small {display: block; font-size: 11px; color: #6a6860; margin-top: 4px; font-weight: 500}
+    #street-map .trip-choices .trip-link {
       margin-left: auto;
       color: #a33327;
       white-space: nowrap;
@@ -116,7 +176,14 @@ window.TripMap = (() => {
     #street-map .trip-control {font: 650 12px/1.3 system-ui,sans-serif; padding: 5px 8px}
     #street-map button.trip-control {min-height: 38px; min-width: 48px; cursor: pointer}
     #street-map .trip-control[aria-pressed=true] {background: var(--ink-map); color: white}
-    #street-map .leaflet-control-attribution {font-size: 10px}
+    #street-map .leaflet-control-attribution {
+      font: 10px/1.45 system-ui,sans-serif;
+      color: #464842;
+      background: #fffdf2ec;
+      max-width: calc(100vw - 142px);
+      padding: 2px 5px;
+      border-radius: 6px 0 0;
+    }
     #street-map .leaflet-control-attribution a {color: #214859}
     #street-map.trip-picking {cursor: crosshair}
   `;
@@ -141,7 +208,7 @@ window.TripMap = (() => {
     state.detach?.();
     state.observer?.disconnect();
     state.map?.remove();
-    state.host.classList.remove('trip-picking');
+    state.host.classList.remove('trip-picking', 'trip-raster');
   }
 
   function mount(options) {
@@ -186,16 +253,17 @@ window.TripMap = (() => {
       attributionControl: false, scrollWheelZoom: false, dragging: !touch, maxZoom, minZoom: 3
     });
     L.control.attribution({prefix: false}).addTo(map);
-    let hasTile = false;
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom, referrerPolicy: 'origin',
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
-    }).on('tileload', () => {
-      if (!hasTile) fallback(state, '');
-      hasTile = true;
-    }).on('tileerror', () => {
-      if (!hasTile) fallback(state, '底图加载失败，仍可查看地点卡。');
-    }).addTo(map);
+    if (window.PaperStreets) {
+      window.PaperStreets.install(map, L, message => fallback(state, message));
+    } else {
+      // Older cached HTML may load the map code before the custom layer.
+      host.classList.add('trip-raster');
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom, referrerPolicy: 'origin',
+        attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>'
+      }).on('tileload', () => fallback(state, ''))
+        .on('tileerror', () => fallback(state, '底图加载失败，可从地点卡打开导航。')).addTo(map);
+    }
 
     const places = new Map();
     for (const place of options.places) {
@@ -205,8 +273,8 @@ window.TripMap = (() => {
     state.places = places;
     state.layer = L.layerGroup().addTo(map);
     const points = [...places.values()].map(place => place.coords);
-    // A phone outside Kansai should not stretch a city view over an ocean.
-    const showOrigin = validPoint(origin) && (points.length ? points : [osaka]).some(
+    // A phone far from the selected area should not stretch the map over an ocean.
+    const showOrigin = validPoint(origin) && (points.length ? points : [osaka, tokyo]).some(
       point => map.distance(origin.coords, point) <= 150000
     );
     const showRoute = options.route && showOrigin && validPoint(target);
@@ -240,8 +308,8 @@ window.TripMap = (() => {
     const group = (options.group || []).map(item => places.get(item) || item).filter(validPoint);
     const bounds = showRoute ? [origin.coords, target.coords] :
       group.length ? group.map(place => place.coords) : points;
-    if (bounds.length) map.fitBounds(bounds, {padding: [38,44], maxZoom: 16, animate: false});
-    else map.setView(osaka, 12);
+    if (bounds.length) map.fitBounds(bounds, {paddingTopLeft: [39,56], paddingBottomRight: [39,43], maxZoom: 16, animate: false});
+    else map.setView(options.city === '东京' || options.region === 'tokyo' ? tokyo : osaka, 12);
     renderStamps(state, L);
     map.on('zoomend', () => renderStamps(state, L));
     if (state.focusId) focus(state.focusId);
@@ -264,22 +332,54 @@ window.TripMap = (() => {
     return element;
   }
 
+  function isSaved(state, place) {
+    return place.cat === '名单' || (state.saved ? state.saved.has(place.id) : !!place.saved);
+  }
+
+  function updateSaved(ids) {
+    if (!current) return;
+    current.saved = new Set(ids);
+    if (current.map) renderStamps(current, window.L);
+  }
+
+  function markFor(state, place) {
+    if (state.booked.has(place.id)) return {theme: 'is-booked', text: '已预约', badge: '✓'};
+    if (state.chosen.has(place.id)) return {theme: 'is-chosen', text: '已选', badge: '★'};
+    if (isSaved(state, place)) return {theme: 'is-saved', text: '已收藏', badge: '♥'};
+    return {theme: '', text: '可选', badge: ''};
+  }
+
+  function artFor(place) {
+    const art = document.createElement('span');
+    art.className = 'trip-art';
+    art.setAttribute('aria-hidden', 'true');
+    art.innerHTML = window.PaperArt?.place(place) || '<span class="trip-plain-pin"></span>';
+    return art;
+  }
+
   function popup(state, places, anchor) {
     const list = document.createElement('div');
     list.className = 'trip-choices';
     for (const place of places) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = place.name;
+      button.className = markFor(state, place).theme;
+      const name = document.createElement('span');
+      name.className = 'trip-name';
+      name.textContent = place.name;
+      const status = document.createElement('small');
+      status.textContent = [place.area, markFor(state, place).text].filter(Boolean).join(' · ');
+      name.append(status);
       const link = document.createElement('span');
+      link.className = 'trip-link';
       link.textContent = '详情 ›';
-      button.append(link);
+      button.append(artFor(place), name, link);
       button.onclick = () => state.options.onPick(place.id);
       list.append(button);
     }
     state.map.openPopup(list, anchor, {
-      offset: [0, -18], autoPanPadding: [14, 15],
-      maxWidth: Math.max(120, Math.min(255, state.host.clientWidth - 90))
+      offset: [0, -31], autoPanPadding: [14, 15],
+      maxWidth: Math.max(120, Math.min(265, state.host.clientWidth - 90))
     });
   }
 
@@ -295,6 +395,18 @@ window.TripMap = (() => {
     return true;
   }
 
+  function canLabel(cluster, clusters, labels, size) {
+    const point = cluster.point;
+    const blocked = clusters.some(other => {
+      if (other === cluster) return false;
+      const dy = other.point.y - point.y;
+      return dy >= 0 && dy < size + 20 && Math.abs(other.point.x - point.x) < 41 + size / 2;
+    });
+    if (blocked || labels.some(p => Math.abs(p.x - point.x) < 90 && Math.abs(p.y - point.y) < 21)) return false;
+    labels.push(point);
+    return true;
+  }
+
   function renderStamps(state, L) {
     const {map, layer, booked, chosen, options} = state;
     layer.clearLayers();
@@ -302,36 +414,55 @@ window.TripMap = (() => {
       if (options.route && options.target?.id === place.id) return 0;
       if (booked.has(place.id)) return 1;
       if (chosen.has(place.id)) return 2;
-      return 3;
+      if (isSaved(state, place)) return 3;
+      return 4;
     };
+    const stampSize = map.getZoom() >= 15 ? 50 : map.getZoom() >= 13 ? 44 : 38;
     const ordered = [...state.places.values()].sort((a,b) => priority(a) - priority(b));
     const clusters = [];
     // Keep the stamp anchored to a real place, even when it represents a group.
     for (const place of ordered) {
       const point = map.project(place.coords);
-      const nearby = clusters.find(cluster => point.distanceTo(cluster.point) < stampSize + 5);
+      const nearby = clusters.find(cluster => point.distanceTo(cluster.point) < stampSize * .86);
       if (nearby) nearby.members.push(place);
       else clusters.push({point, members: [place]});
     }
-    for (const {members} of clusters) {
+    const labels = [];
+    for (const cluster of clusters) {
+      const {members} = cluster;
       const first = members[0];
-      const reserved = members.some(place => booked.has(place.id));
-      const picked = members.some(place => chosen.has(place.id));
-      const theme = reserved ? 'is-booked' : picked ? 'is-chosen' : '';
-      const art = Number.isInteger(first.art) && first.art >= 0 && first.art < 12 ?
-        first.art : categoryArt[first.cat] ?? 0;
-      const position = (art % 4 * 100 / 3) + '% ' + (Math.floor(art / 4) * 100 / 3) + '%';
-      const number = members.length > 1 ? '<span class="trip-count">' + members.length + '</span>' : '';
-      const tick = reserved ? '<span class="trip-tick">✓</span>' : '';
+      const {theme, badge, text} = markFor(state, first);
+      const stamp = document.createElement('div');
+      stamp.className = 'trip-stamp-art';
+      const illustration = artFor(first);
+      stamp.append(illustration);
+      if (members.length > 1) {
+        const count = document.createElement('span');
+        count.className = 'trip-count';
+        count.textContent = members.length;
+        stamp.append(count);
+      }
+      if (badge) {
+        const flag = document.createElement('span');
+        flag.className = 'trip-tick';
+        flag.textContent = badge;
+        stamp.append(flag);
+      }
+      if (canLabel(cluster, clusters, labels, stampSize)) {
+        const caption = document.createElement('span');
+        caption.className = 'trip-caption';
+        caption.textContent = first.name.split(' · ')[0].replace('Shibaken シバケン','Shibaken').replace('とっとっと 难波千日前店','とっとっと');
+        stamp.append(caption);
+      }
       const title = members.length === 1 ? first.name : first.name + ' 等 ' + members.length + ' 个地点';
       const marker = L.marker(first.coords, {
-        title, riseOnHover: true,
+        title, riseOnHover: true, zIndexOffset: (4 - priority(first)) * 50,
         icon: L.divIcon({
           className: 'trip-stamp ' + theme, iconSize: [stampSize, stampSize],
-          html: '<span class="trip-art" style="background-position:' + position + '"></span>' + number + tick
+          iconAnchor: [stampSize/2, stampSize - 3], html: stamp
         })
       }).addTo(layer);
-      marker.getElement().setAttribute('aria-label', title);
+      marker.getElement().setAttribute('aria-label', title + ' · ' + text);
       marker.on('click', () => {
         if (options.onOrigin) return options.onOrigin([...first.coords]);
         if (members.length === 1) return popup(state, members, first.coords);
@@ -348,5 +479,5 @@ window.TripMap = (() => {
     }
   }
 
-  return {mount, destroy, focus};
+  return {mount, destroy, focus, updateSaved};
 })();

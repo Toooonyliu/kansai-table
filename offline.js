@@ -1,11 +1,11 @@
 // No booking API, files, weather, geolocation, third-party services or map tiles.
-const cacheName = 'kansai-paper-17a';
+const cacheName = 'kansai-canal-18';
 const shell = [
   'index.html', 'travel.css', 'travellers.css', 'field.css', 'nearby.css', 'ballot.css', 'budget.css',
-  'atlas.js', 'travellers.js', 'culture.js', 'scenery.js', 'lifestyle.js', 'food.js', 'dining.js',
-  'photos.js', 'map.js', 'nearby.js', 'field.js', 'ballot.js', 'budget.js', 'shared.js', 'stickers.jpg',
+  'canal.css','labels.js','kinds.js','paper.js','decoder.js','clear.webp','generic.webp','cartography.js', 'travellers.js', 'culture.js', 'scenery.js', 'lifestyle.js', 'food.js', 'dining.js',
+  'photos.js', 'map.js', 'nearby.js', 'field.js', 'ballot.js', 'budget.js', 'shared.js', 'dishes.webp','sights.webp','objects.webp','osaka.webp','cities.webp',
   'real-shitennoji.jpg', 'real-castle.jpg', 'real-umeda.jpg', 'real-port-tower.jpg',
-  ...['friends','spots','places','tokyo-tower','kansai-map','osaka-map','kobe-map','himeji-map','tokyo-map'].map(n=>'assets/'+n+'.webp')
+  ...['friends','spots','places'].map(n=>'assets/'+n+'.webp')
 ];
 const urls = new Set(shell.map(name=>new URL(name,self.registration.scope).href));
 self.addEventListener('install', event=>{

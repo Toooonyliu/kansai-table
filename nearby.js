@@ -38,6 +38,7 @@ window.Nearby = (() => {
     const chosen = new Set(Field.chosen(day));
     const records = [...Field.places(),...Field.localPins()].filter(p => Array.isArray(p.coords) && p.coords.length === 2 &&
       p.coords.every(Number.isFinite));
+    for(const p of records)p.saved=p.cat==='名单'||favorites.has(p.id);
     const byId = new Map(records.map(place => [place.id, place]));
     const defaultCity = cities[region];
     const allowedCities = new Set(defaultCity ? [defaultCity] : records.map(p => p.city));
@@ -48,9 +49,9 @@ window.Nearby = (() => {
         if (byId.has(id)) allowedCities.add(byId.get(id).city);
       }
     }
-    const scope = records.filter(p => allowedCities.has(p.city) && (booked.has(p.id) || !date ||
+    const scope = records.filter(p => allowedCities.has(p.city) && (booked.has(p.id) || p.saved || !date ||
       (!p.closed?.includes(date) && (!p.days?.length || p.days.includes(date)))));
-    const priority = p => booked.has(p.id) ? 0 : chosen.has(p.id) ? 1 : p.cat === '限定' ? 2 : 3;
+    const priority = p => booked.has(p.id) ? 0 : chosen.has(p.id) ? 1 : p.saved ? 2 : p.cat === '限定' ? 3 : 4;
     scope.sort((a,b) => priority(a) - priority(b));
     return {region, date, booked, chosen, records, byId, defaultCity, scope};
   }
@@ -87,7 +88,8 @@ window.Nearby = (() => {
     for (const place of scope) {
       if (origin?.id === place.id || destination?.id === place.id) continue;
       if ([origin,destination].some(p=>p && kilometres(p.coords,place.coords)<0.01)) continue;
-      if (state.category === 'chosen' ? !chosen.has(place.id) :
+      place.saved=place.cat==='名单'||favorites.has(place.id);
+      if (state.category==='saved' ? !place.saved : state.category === 'chosen' ? !chosen.has(place.id) :
         state.category === 'booked' ? !booked.has(place.id) :
           state.category && place.cat !== state.category) continue;
       if (state.minutes && !(place.minutes > 0 && place.minutes <= state.minutes)) continue;
@@ -107,7 +109,7 @@ window.Nearby = (() => {
       }
       if (booked.has(place.id)) hints.push('有预约');
       else if (chosen.has(place.id)) hints.push('已选');
-      if (place.minutes) hints.push('留约 ' + place.minutes + ' 分钟');
+      if (place.minutes && !booked.has(place.id)) hints.push('约 ' + place.minutes + ' 分钟');
       results.push({place, score, hint: hints.join(' · ')});
     }
     if (origin) results.sort((a,b) => a.score - b.score);
@@ -138,7 +140,7 @@ window.Nearby = (() => {
   }
 
   function filters(model, destination) {
-    const categoryOptions = [['', '全部类别'], ['booked', '已预约'], ['chosen', '已选地点'],
+    const categoryOptions = [['', '全部类别'], ['saved', '已收藏'], ['booked', '已预约'], ['chosen', '已选地点'],
       ...types.filter(cat => model.scope.some(p => p.cat === cat)).map(cat => [cat, labels[cat]])];
     const durationOptions = [[0, '不限时长'], [30, '停留 ≤ 30 分'], [60, '停留 ≤ 60 分'], [90, '停留 ≤ 90 分']];
     const radius = destination ? 'extra' : 'radius';
@@ -167,6 +169,7 @@ window.Nearby = (() => {
     if(state.compact && state.mode==='all' && !state.category && !state.minutes)return '';
     const limit = state.compact ? 3 : 6;
     const shown = state.expanded ? results : results.slice(0, limit);
+    if (!state.model.scope.length)return '<p class="near-empty">本区还没有地点，可在收藏页导入带坐标的清单。</p>';
     if (!results.length) return '<p class="near-empty">暂无相符地点。<button type="button" data-near="reset">查看全区</button></p>';
     const toggle = results.length > limit ? '<button type="button" class="near-more" data-near="more" aria-expanded="' +
       state.expanded + '">' + (state.expanded ? '收起' : '查看全部 ' + results.length + ' 个地点') + '</button>' : '';
@@ -179,9 +182,9 @@ window.Nearby = (() => {
     const modes = [['all', '看全区'], ['near', '附近'], ['route', '顺路']];
     const modeButtons = modes.map(([id, label]) => '<button type="button" data-near="' + id +
       '" aria-pressed="' + (state.mode === id) + '">' + label + '</button>').join('');
-    return '<div class="near-top"><h2>附近与沿途</h2><div class="near-tools">' +
+    return '<div class="near-top"><h2>'+(state.compact?'附近与沿途':'探索地图')+'</h2><div class="near-tools">' +
       '<button type="button" data-near="gps"' + (state.locating ? ' disabled' : '') + '>' +
-      (state.locating ? '定位中…' : '用我的位置') + '</button>' +
+      icon('compass') + (state.locating ? '定位中…' : '我的位置') + '</button>' +
       '<button type="button" data-near="reset">还原</button></div></div>' +
       '<div class="near-modes" role="group" aria-label="地图浏览方式">' + modeButtons + '</div>' +
       (state.mode === 'all' ? '' : points(model, origin)) +
@@ -189,7 +192,7 @@ window.Nearby = (() => {
       (state.feedback ? '<p class="near-notice" role="status">' + escape(state.feedback) + '</p>' : '') +
       '<div class="near-map"><div id="street-map" role="region" aria-label="互动街道地图"></div>' +
       '<p id="map-fallback" role="status" hidden></p></div>' +
-      '<div class="near-key"><span class="near-reserved">已预约</span><span class="near-picked">已选</span>' +
+      '<div class="near-key"><span class="near-reserved">已预约</span><span class="near-saved">已收藏</span><span class="near-picked">已选</span>' +
       '<span>可选</span>' + (origin ? '<span class="near-start">起点</span>' : '') +
       '<small aria-live="polite">' + results.length + ' 个地点</small></div>' +
       filters(model, destination) + routeNotes(origin, destination) +
@@ -203,7 +206,7 @@ window.Nearby = (() => {
     Object.assign(state, {model, compact, picking: false, locating: false, focusId: '', feedback: ''});
     state.request++;
     defaults(model);
-    if (!model.scope.length) return '';
+
     return '<section id="nearby-panel" class="' + (compact ? 'near-compact' : 'near-full') +
       '" aria-label="附近与沿途">' + body() + '</section>';
   }
@@ -321,9 +324,12 @@ window.Nearby = (() => {
       if (byId.has(id)) shown.set(id, byId.get(id));
     }
     const places = state.picking ? scope : [...shown.values()];
-    const group = !places.length && !origin ? scope : undefined;
+    // On a transfer day start close to the day's city. Both cities' pins remain
+    // on the map, reachable via zoom or directly from the other city's cards.
+    const group = !places.length && !origin ? scope : state.mode==='all' && !state.category &&
+      state.model.defaultCity ? places.filter(p=>p.city===state.model.defaultCity) : undefined;
     TripMap.mount({
-      places, booked: [...booked], chosen: [...chosen],
+      places, region:state.model.region, booked: [...booked], chosen: [...chosen],
       origin: state.picking ? null : origin, target: destination,
       route: !!destination && !state.picking, focusId: state.focusId, group,
       onPick: id => Field.open(id),
@@ -336,10 +342,14 @@ window.Nearby = (() => {
     clearTransient();
     state.picking = false;
     state.focusId = id;
-    refresh();
+    if(!TripMap.focus(id))refresh();
     document.getElementById('street-map').scrollIntoView({block: 'center'});
     return true;
   }
 
-  return {html, mount, focus};
+  function syncSaved(){
+    if(!state)return;
+    if (state.category==='saved')refresh();
+  }
+  return {html,mount,focus,syncSaved};
 })();

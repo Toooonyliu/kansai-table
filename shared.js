@@ -283,7 +283,7 @@ globalThis.sharedBook = (() => {
       combine();
       selectedDay=mapDay=item.date;
       if(item.date===splitDate)period=item.period;
-      zoomRegion=activeRegion(currentDay());mapStyle='guide';
+
       redraw();
       details(item,'已保存到本机');
     }catch(err){message.textContent=err.message}

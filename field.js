@@ -6,13 +6,12 @@ window.Field = (() => {
     寺社:['神社寺院',0], 高空:['高空观景',1], 逛店:['特色店铺',2], 茶咖:['咖啡下午茶',3],
     餐饮:['餐厅酒吧',4], 公园:['公园散步',5], 限定:['跨年限定',6], 观光:['街拍观光',7]
   };
-  const extraArt = {goodman:8, jazzontop:8, nayuta:8, sone:8, lilo:11, nishimura:11, sunrise:1};
   const locations = [window.culture,window.scenery,window.lifestyle,window.dining,window.food]
-    .flatMap(group=>group || []).map(p=>({...p,art:p.art ?? extraArt[p.id] ?? interests[p.cat][1]}));
+    .flatMap(group=>group || []).map(p=>({...p,art:PaperArt.ref(p)}));
   const byId = new Map(locations.map(p=>[p.id,p]));
   const places = () => locations;
   // Imported map-list records stay off ballots, even on the same device.
-  const localPins = () => placeRows().filter(p=>p.coords).map(p=>({...p,id:'saved-'+p.key,cat:'名单',art:7}));
+  const localPins = () => placeRows().filter(p=>p.coords).map(p=>({...p,id:'saved-'+p.key,cat:'名单',art:PlaceKind.guess(p).art}));
   const prefs = readLocal('outings-v1', {});
   const dateSlot = d => d.id + (d.id===splitDate ? '_'+period : '');
   const choices = slot => prefs[slot] || {};
@@ -49,14 +48,10 @@ window.Field = (() => {
   let filterDay=selectedDay, area='', category='';
   const browseDay = () => days.find(d=>d.id===filterDay);
   const contextDay = () => page==='explore' ? browseDay() : page==='map' ? days.find(d=>d.id===mapDay) : currentDay();
-  const art = n => '<span class="field-stamp" aria-hidden="true" style="background-position:'+(n%4)*100/3+'% '+Math.floor(n/4)*100/3+'%"></span>';
   const image = p => window.photos?.[p.id];
-  function visual(p) {
-    const pic=image(p);
-    return '<span class="field-art">'+art(p.art)+(pic?'<img loading="lazy" src="'+e(pic.src)+'" alt="'+e(p.name)+'实景">':'')+'</span>';
-  }
+  function visual(p){return '<span class="field-art">'+PaperArt.place(p)+'</span>';}
   document.addEventListener('error',ev=>{
-    if(ev.target.matches?.('.field-art img'))ev.target.remove();
+    if(ev.target.matches?.('.guide-photo img'))ev.target.closest('figure').hidden=true;
   },true);
   const link = (url,label) => '<a href="'+e(url)+'" target="_blank" rel="noreferrer noopener">'+e(label)+' ↗</a>';
   function vote(id) {
@@ -67,15 +62,20 @@ window.Field = (() => {
     return '<button type="button" class="heart" data-field-like="'+p.id+'" aria-label="收藏 '+e(p.name)+'" aria-pressed="'+favorites.has(p.id)+'">'+icon('heart')+'</button>';
   }
   function card(p,hint='') {
-    if(p.cat==='名单')return placeTile(p);
+    if(p.cat==='名单')return placeTile(p,false,hint);
     const d=contextDay();
     const mark=reason(p,d) || (placesById.get(p.id)?.kind && (!d || booked(d).includes(p.id))?'已预约':'') ||
       statusText[decision(p.id,d)] || p.badge || '';
+    const tags=TagNotes[p.id]||[];
+    const meta=[p.city,interests[p.cat][0],hint.replace(/^有预约 · |^已选 · /,'')].filter(Boolean);
     return '<article class="field-card" data-guide-id="guide-'+p.id+'">'+
       '<button type="button" class="field-open" data-field-open="'+p.id+'">'+visual(p)+
-      '<span class="field-copy"><small>'+e([p.area,hint||interests[p.cat][0]].filter(Boolean).join(' · '))+
-      '</small><strong>'+e(p.name)+'</strong><span>'+e(p.why)+'</span>'+
-      '<span class="field-extra">'+(mark?'<b>'+e(mark)+'</b>':'')+vote(p.id)+'</span></span></button>'+fav(p)+'</article>';
+      '<span class="field-copy"><strong>'+e(p.name)+'</strong><small>'+e(meta.join(' · '))+'</small>'+
+      '<span class="place-tags">'+tags.map(t=>'<span>'+e(t)+'</span>').join('')+vote(p.id)+'</span></span></button>'+
+      fav(p)+'<div class="place-actions"><a target="_blank" rel="noopener noreferrer" href="'+e(googleMaps(p))+'">'+
+      icon('map')+e(p.area+' · 导航')+icon('external')+'</a>'+
+      (mark?'<span class="location-note">'+e(mark)+'</span>':'')+
+      '<button data-field-map="'+p.id+'" aria-label="定位 '+e(p.name)+'">定位</button></div></article>';
   }
   const grid = list => '<div class="field-grid">'+list.map(p=>card(p)).join('')+'</div>';
   const section = (name,action='')=>'<div class="section-head field-title"><h2>'+e(name)+'</h2>'+action+'</div>';
@@ -83,6 +83,15 @@ window.Field = (() => {
     filterDay=d && cities(d)[0]!=='东京'?d.id:'all';
     area='';category='';
     explore={query:'',region:'all',savedOnly:false};
+  }
+  function useMap(date,region){
+    useDay(days.find(day=>day.id===date));
+    if(date==='all'&&region!=='tokyo')explore.region=region;
+  }
+  function setMapContext(){
+    mapDay=filterDay;
+    mapRegion=explore.region;
+    if(mapDay!=='all') selectedDay=mapDay;
   }
   function directory() {
     const base = browseDay();
@@ -93,9 +102,9 @@ window.Field = (() => {
     return selectOptions([['','全部街区'],...[...new Set(directory().map(p=>p.area))].map(a=>[a,a])],area);
   }
   function explorePage(){
-    return heading('探索关西','按兴趣找地方，也可以先看看哪儿离得近。',explore.region==='all'?browseDay()?.region:explore.region)+
+    return heading('探索关西','')+
       '<div class="field-interests">'+Object.entries(interests).map(([k,[name,id]])=>
-      '<button data-cat="'+k+'" aria-pressed="'+(k===category)+'">'+art(id)+name+'</button>').join('')+'</div>'+
+      '<button data-cat="'+k+'" aria-pressed="'+(k===category)+'">'+PaperArt.group(k)+name+'</button>').join('')+'</div>'+
       '<label class="searchbox">'+icon('search')+'<input type="search" class="field search" id="search" value="'+e(explore.query)+'" placeholder="找地点、料理、街区或活动" aria-label="搜索关西地点"></label>'+
       '<div class="field-filters"><select class="field" id="field-day" aria-label="探索日期">'+selectOptions(menu,filterDay)+'</select>'+
       '<select class="field" id="field-city" aria-label="探索城市">'+selectOptions(cityOptions.filter(([k])=>k!=='tokyo'),explore.region)+'</select>'+
@@ -114,11 +123,11 @@ window.Field = (() => {
       rank.includes(p.id)?rank.indexOf(p.id):p.id==='usj'?80:cities(d).indexOf(p.city)*5+10;
     const items=directory().filter(p=>(!area||area===p.area)&&(!explore.savedOnly||favorites.has(p.id))&&
       (!category||category===p.cat||(category==='限定'&&holiday(p))||(category==='高空'&&p.id==='sunrise'))&&
-      (!q||[p.name,p.ja,p.area,p.city,p.why,p.more,interests[p.cat][0],p.id].join(' ').toLowerCase().normalize('NFKC').includes(q)))
+      (!q||[p.name,p.ja,p.area,p.city,p.why,p.more,...(TagNotes[p.id]||[]),interests[p.cat][0],p.id].join(' ').toLowerCase().normalize('NFKC').includes(q)))
       .sort((a,b)=>score(a)-score(b));
     const available=items.filter(p=>!reason(p,d)&&decision(p.id,d)!=='skip');
     const later=items.filter(p=>!available.includes(p));
-    const title=(d?shortDate(d.id)+' · ':'')+(category?interests[category][0]:'地点灵感');
+    const title=(category?interests[category][0]:'地点灵感');
     root.innerHTML=section(title,'<span>'+available.length+' 个选择</span>')+
       (available.length?grid(available):'<p class="empty">没有匹配的地点。可以换个日期或清除筛选。</p>')+
       (later.length?'<details class="field-later" '+(q||!available.length?'open':'')+'><summary>其他日期、休息或已跳过 · '+later.length+'</summary>'+grid(later)+'</details>':'');
@@ -165,13 +174,15 @@ window.Field = (() => {
       '<dl class="venue-info">'+[['时间',p.hours],['费用',p.price],['交通',p.access]].filter(([,v])=>v)
         .map(([label,v])=>'<div><dt>'+label+'</dt><dd>'+e(v)+'</dd></div>').join('')+'</dl>'+
       '<details class="field-more"><summary>当地攻略 · Show more</summary><p>'+e(p.more)+'</p>'+
+      (pic?'<figure class="guide-photo"><img loading="lazy" alt="'+e(p.name)+'实景" src="'+e(pic.src)+'"><figcaption>'+link(pic.url,pic.author)+' · '+link(pic.terms,pic.license)+' · 页面裁切</figcaption></figure>':'')+
       '<div class="field-sources">'+p.sources.map(([name,url])=>link(url,name)).join('')+link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.ja+' '+p.city),'Google 地图评价')+'</div>'+
-      (pic?'<small>实拍 '+link(pic.url,pic.author)+' · '+link(pic.terms,pic.license)+' · 页面裁切</small>':'')+'</details>'+
+      '</details>'+
       '<div id="field-plan">'+schedule(p,dateSlot(d))+'</div></div>');
   }
   function locate(id) {
     const p=byId.get(id)||localPins().find(item=>item.id===id);
     if(!p)return;
+    if(page==='map' && !dialog.open && Nearby.focus(id))return;
     const d=contextDay();
     const city=Object.keys(scenes).find(key=>scenes[key].name===p.city);
     mapRegion=d&&cities(d).includes(p.city)&&!reason(p,d)?'all':(city||'all');
@@ -204,19 +215,10 @@ window.Field = (() => {
   }
   function tickets(list,extra) {
     const meals=list.filter(p=>p.kind);
-    return meals.length||extra ? mapDeck(meals,extra,'cards'):'';
-  }
-  function atlasPanel(list,region) {
-    if(!list.length&&!scenes[region])return '';
-    return '<details class="field-atlas"><summary>'+icon('map')+'展开城市插画地图</summary>'+
-      (list.length ? mapDeck(list,'','map') : cityPrint(region,null))+'</details>';
-  }
-  function showAtlas() {
-    const el=document.querySelector('.field-atlas');
-    if(el){el.open=true;el.scrollIntoView({block:'nearest'});}
+    return meals.length||extra ? ticketDeck(meals,extra):'';
   }
   function shelf() {
-    const list=locations.filter(p=>favorites.has(p.id)&&!placesById.get(p.id)?.kind);
+    const list=locations.filter(p=>favorites.has(p.id));
     const notes=slots.map(([key,title])=>{
       const lines=Object.entries(choices(key)).filter(([id])=>byId.has(id));
       return lines.length ? '<details class="field-later"><summary>'+title+' · '+lines.length+' 处</summary>'+
@@ -235,11 +237,15 @@ window.Field = (() => {
     const picked=(priorities[shortDate(day.id)]||[]).map(id=>byId.get(id)).filter(p=>p&&!decision(p.id,day)&&!reason(p,day));
     const suggestions=[...options,...picked].slice(0,Math.max(3,options.length));
     const highlight=own.length?section('已决定去')+grid(own):'';
-    if (region==='tokyo') return head+(meals.length||extra?tickets(list,extra):'<p class="card empty">当前时段暂无已记录的预约。</p>')+highlight+freeDay(day,region,!!extra)+(options.length?section('当天备选')+grid(options):'');
-    return head+(meals.length?tickets(list,extra):freeDay(day,region,!!extra)+extra)+highlight+
-      Nearby.html(day,true)+atlasPanel(list,region)+
-      (suggestions.length?section('可以临时决定','<button class="minor" data-page="explore">更多选择 '+icon('next')+'</button>')+grid(suggestions):'')+
-      (['osaka','kobe'].includes(region)?'<button class="action field-venue" data-compare>'+icon('compass')+'比较五处寺院和神社</button>':'');
+    const note=day.id===splitDate && region==='kobe'?'<p class="transfer-note">四人一起吃午餐，之后大海和 Tony 前往东京。</p>':'';
+    const reserved=meals.length||extra ? head+tickets(list,extra) :
+      '<div class="open-day"><span>'+icon('ticket')+'当天暂无预约</span>'+actions+'</div>';
+    return '<div class="journal">'+
+      '<section class="journal-tickets">'+reserved+note+highlight+'</section>'+
+      Nearby.html(day,true)+
+      '<section class="journal-options">'+
+      (suggestions.length?section('当天灵感','<button class="minor" data-page="explore">更多选择 '+icon('next')+'</button>')+grid(suggestions):'')+
+      (['osaka','kobe'].includes(region)?'<button class="action field-venue" data-compare>'+icon('compass')+'比较五处寺院和神社</button>':'')+'</section></div>';
   }
   function allTickets() {
     sheetContent('<h2 id="detail-title">全程预约</h2><p>按日期查看。可在本机导入私人预约码和时间。</p>'+
@@ -253,9 +259,6 @@ window.Field = (() => {
         }).join('');
       }).join('')+'<button class="action field-venue" data-privacy>'+icon('lock')+(bookings?'我的预约':'导入私人预约')+'</button>');
   }
-  document.addEventListener('toggle',event=>{
-    if(event.target.matches?.('.field-atlas[open]'))requestAnimationFrame(()=>leafletMap?.invalidateSize());
-  },true);
   document.addEventListener('click',event=>{
     const b=event.target.closest('button'); if(!b)return;
     const a=b.dataset;
@@ -280,7 +283,7 @@ window.Field = (() => {
     if('fieldAll' in a){useDay(null);render();}
     if(a.outing)storeChoice(a.id,a.outing);
     if(a.noteSave)storeChoice(a.noteSave);
-    if(a.pin && !placesById.get(a.pin)?.kind)open(a.pin);
+
   });
   document.addEventListener('change',event=>{
     const f=event.target;
@@ -295,5 +298,5 @@ window.Field = (() => {
       area='';render();
     }
   });
-  return {places,localPins,booked,chosen,open,card,home,explorePage,paint,shelf,useDay,locate,atlasPanel,tickets,showAtlas};
+  return {places,localPins,booked,chosen,open,card,home,explorePage,paint,shelf,useDay,useMap,setMapContext,locate,tickets};
 })();

@@ -1,4 +1,4 @@
-/* Interactive street view, independent of the illustrated neighborhood map. */
+/* Live street map controls and route choices. */
 #nearby-panel {
   --near-ink: #19384c;
   min-width: 0;

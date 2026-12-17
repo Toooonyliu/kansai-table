@@ -7,21 +7,23 @@
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp?v=cutpaper7" as="image">
-<link rel="stylesheet" href="travel.css?v=weather1">
+<link rel="stylesheet" href="travel.css?v=canal18">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" id="leaflet"></script>
-<link rel="stylesheet" href="travellers.css?v=paper17">
-<link rel="stylesheet" href="field.css?v=paper17">
-<link rel="stylesheet" href="nearby.css?v=paper17">
-<link rel="stylesheet" href="ballot.css?v=paper17">
-<link rel="stylesheet" href="budget.css?v=paper17">
+<link rel="stylesheet" href="travellers.css?v=canal18">
+<link rel="stylesheet" href="field.css?v=canal18">
+<link rel="stylesheet" href="nearby.css?v=canal18">
+<link rel="stylesheet" href="ballot.css?v=canal18">
+<link rel="stylesheet" href="budget.css?v=canal18">
+<link rel="stylesheet" href="canal.css?v=canal18">
+<link rel="preload" href="osaka.webp" as="image">
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topline">
     <button class="brand" type="button" data-page="itinerary" aria-label="关西食旅首页">
       <strong>Kansai Table</strong>
-      <small>关西与东京 &nbsp; 2026.12.30 — 2027.01.06</small>
+      <small>关西与东京 <span>2026.12.30 – 2027.01.06</span></small>
     </button>
     <button class="preview" id="privacy" data-book="open" type="button">预约簿</button>
   </div>
@@ -30,7 +32,7 @@
 <nav class="bottom" aria-label="主导航"><div class="wrap" id="nav"></div></nav>
 <dialog id="detail" aria-labelledby="detail-title"><div class="sheet"><form method="dialog" class="sheet-top"><button class="close" aria-label="关闭详情"></button></form><div id="detail-content"></div></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="atlas.js?v=paper17"></script>
+
 <script>
 'use strict';
 
@@ -103,12 +105,6 @@ let page = 'itinerary';
 let explore = {query:'', region:'all', savedOnly:false};
 let mapRegion = 'all';
 let mapDay = selectedDay;
-let mapStyle = 'guide';
-let zoomRegion = '';
-let mapFocus = '';
-let leafletMap;
-let markers = new Map();
-let leafletPromise;
 let activeRestaurant = '';
 let toastTimer;
 
@@ -202,9 +198,9 @@ function showToast(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 2000);
 }
 
-function heading(title, subtitle, region) {
-  return '<header class="page-head"><div><h1 tabindex="-1">' + title + '</h1><p>' + subtitle + '</p></div>' +
-    (cityIcon(region) || cityIcon('osaka'))+'</header>';
+function heading(title, subtitle) {
+  return '<header class="page-head"><div><h1 tabindex="-1">' + title +
+    '</h1>'+(subtitle ? '<p>'+subtitle+'</p>':'')+'</div></header>';
 }
 
 const platforms = {shibaken:'Tabelog', tables:'Retty', 'tottotto-namba':'Tabelog', setsugetsuka:'TableCheck', ishida:'Tabelog'};
@@ -218,15 +214,6 @@ const scenes = {
   himeji: {name:'姬路', english:'Himeji', landmark:'姬路城', column:2},
   tokyo: {name:'东京', english:'Tokyo', landmark:'东京塔', image:'assets/tokyo-tower.webp'}
 };
-
-function cityIcon(region) {
-  const scene = scenes[region];
-  if (!scene) return '';
-  const label = scene.name + ' · ' + scene.landmark;
-  if (scene.image) return '<img class="art city-mark" width="64" height="64" src="'+scene.image+'" alt="'+label+'">';
-  return '<span class="art city-mark spots" role="img" aria-label="'+label+
-    '" style="background-position:'+scene.column*50+'% 0%"></span>';
-}
 
 const friends = {
   A: {name:'大海'},
@@ -292,18 +279,8 @@ let period = initialPeriod();
 const isEvening = day => day.id === splitDate && period === 'evening';
 const activeRegion = day => isEvening(day) ? 'tokyo' : day.region;
 const linesFor = day => isEvening(day) ? eveningGreetings : greetings[day.id];
-const dishTiles = {shibaken:3,tables:4,setsugetsuka:5,ishida:6,tenmangu:7,castle:2,engyoji:8};
 let speaker;
-function tile(sheet,cell) {
-  const columns = 3;
-  const step = 100 / (columns - 1);
-  return '<span aria-hidden="true" class="art '+sheet+'" style="background-position:' +
-    (cell%columns)*step+'% '+Math.floor(cell/columns)*step+'%"></span>';
-}
-function stopArt(place) {
-  const cell = dishTiles[place.id];
-  return cell == null ? placeArt({...place, category:place.subtitle}) : tile('spots',cell);
-}
+function stopArt(place) {return PaperArt.place(place);}
 function portrait(id) {
   return '<span aria-hidden="true" class="art friends" data-friend="'+id+'">'+Travellers.decoration(id)+'</span>';
 }
@@ -320,7 +297,7 @@ function cityScene(day) {
     const name = friends[id].name;
     const active = id === speaker;
     const bubble = active ? '<span class="speech" id="current-speech" aria-live="polite" aria-atomic="true">'+
-      '<span>'+scene.name+' / '+scene.english+'</span><strong>'+escapeHtml(currentLine(lines))+'</strong></span>' : '';
+      '<strong>'+escapeHtml(currentLine(lines))+'</strong></span>' : '';
     return '<button type="button" class="speaker" data-speaker="'+id+'" aria-label="'+name+'" aria-pressed="'+active+'"'+
       (active ? ' aria-describedby="current-speech"' : '')+'>'+bubble+
       portrait(id)+'<span class="friend-name">'+name+'</span></button>';
@@ -350,19 +327,6 @@ function periodPicker() {
   return '<div class="period-picker" role="group" aria-label="1月4日同行时段">' +
     '<button data-period="lunch" aria-pressed="'+(period==='lunch')+'">'+icon('sun')+'午餐 · 4 人</button>' +
     '<button data-period="evening" aria-pressed="'+(period==='evening')+'">'+icon('moon')+'晚上 · 2 人</button></div>';
-}
-function freeDay(day,region,hasTickets) {
-  if (region === 'tokyo') return cityPrint(region,day);
-  if (day.id === splitDate) return '<div class="card free-day" aria-live="polite">' +
-    '<strong>神户的午餐</strong><p>四人一起吃午餐，之后大海和 Tony 前往东京。</p></div>';
-  return hasTickets ? '' : '<p class="card empty">当天暂无已记录的预约。</p>';
-}
-
-function cityPrint(region,day) {
-  const name = scenes[region].name;
-  const subtitle = day ? (day.id === splitDate && !isEvening(day) ? '四人同行' : '大海和 Tony') : name+' · 城市插画';
-  return '<div class="map-frame city-print">' + atlas([],region) +
-    '<span class="print-hint">'+subtitle+'</span></div>';
 }
 function linkedBooking(r) {
   return globalThis.sharedBook?.forPlace(r);
@@ -439,7 +403,7 @@ function weatherLine(date,region){
 }
 function weatherPanel(day){
   const regions=day.id===splitDate?[activeRegion(day)]:Object.keys(climate[day.id]);
-  return regions.map(r=>weatherLine(day.id,r)).join('')+
+  return '<div class="wx-group">'+regions.map(r=>weatherLine(day.id,r)).join('')+'</div>'+
     '<button class="wx-more" data-weather-all>8 天天气 '+icon('next')+'</button>';
 }
 function allWeather(){
@@ -500,10 +464,9 @@ function itinerary() {
   const exploreButton = region !== 'tokyo' ? '<button class="action explore-link" data-guide-food="' + region +
     '">' + icon('compass') + '探索关西</button>' : '';
   const tickets = globalThis.sharedBook?.cards(day.id,day.id === splitDate ? period : '', 'all', places) || '';
-  return cityScene(day) +
+  return Postcard.show(day) + cityScene(day) +
     '<section class="itinerary" aria-label="按日期查看行程">' +
-    '<div class="calendar" id="calendar">' + dayButtons + '</div><div class="dayhead">' + cityIcon(region) +
-    '<h1 tabindex="-1">'+ (day.id===splitDate?(isEvening(day)?'神户 → 东京':'神户午餐'):day.theme) + '</h1><span>'+longDate(day.id)+' · 日本时间</span></div>' +
+    '<div class="calendar" id="calendar" aria-label="日本时间">' + dayButtons + '</div>' +
     (day.id === splitDate ? periodPicker() : '') +
     '<section id="day-weather" aria-label="当天天气">'+weatherPanel(day)+'</section>' +
     Field.home(day,places,tickets) + plannedDay(day) + '<div class="route-links">' +
@@ -816,23 +779,10 @@ function renderExploreList() { Field.paint(); }
 function explorePage() { return Field.explorePage(); }
 
 function placeStyle(place) {
-  const name = (place.category || '') + ' ' + place.name;
-  if (/姫路城|姬路城|himeji castle/i.test(name)) return [tile('spots',2),'景点'];
-  if (/とんかつ|トンカツ|豚カツ|炸猪排|tonkatsu/i.test(name)) return [tile('spots',3),'炸猪排'];
-  const rules = [
-    /鮨|鮓|寿司|すし|sushi/i, /ラーメン|らーめん|麺|うどん|そば|拉面|ramen|udon|soba/i,
-    /コーヒー|珈琲|カフェ|喫茶|甘味|咖啡|甜品|抹茶|café|cafe|coffee|bakery|cake/i,
-    /牛|焼肉|烤肉|ステーキ|鉄板|雪月花|steak|beef|yakiniku/i, /焼鳥|焼き鳥|串|居酒屋|yakitori|izakaya/i,
-    /神社|天満宮|天满宫|稲荷|shrine/i, /商店|市場|百貨|市场|shop/i,
-    /ホテル|旅館|酒店|旅馆|hotel|ryokan/i, /公園|庭園|公园|庭园|park|garden/i
-  ];
-  const i = rules.findIndex(rule=>rule.test(name));
-  const label=['寿司','面食','咖啡甜点','牛肉','居酒屋','景点','购物','住宿','景点'][i];
-  return [tile('places',i<0?6:i),label||(/食堂|料理|餐厅|restaurant|饭店|割烹|懐石|kitchen/i.test(name)?'餐厅':'其他')];
+  const match=PlaceKind.guess(place);
+  return [PaperArt.stamp(match.art),match.kind];
 }
-function placeArt(place){
-  return placeStyle(place)[0];
-}
+function placeArt(place){return placeStyle(place)[0];}
 
 let shelf={q:'',kind:'',city:'',mode:'all'};
 const slots=days.flatMap(day=>day.id===splitDate?
@@ -853,12 +803,13 @@ function placeRows(){
       return {...p,source,key,city,kind:placeStyle(p)[1]};
     }));
 }
-function placeTile(p,dayView=false){
+function placeTile(p,dayView=false,hint=''){
   const when=slots.find(s=>s[0]===p.slot)?.[1];
   return '<article class="pin-card card"><button class="place-card" data-place-key="'+p.key+'">'+placeArt(p)+
-    '<span><strong>'+escapeHtml(p.name)+'</strong><small>'+[p.city==='其他地区'?'':p.city,p.kind].filter(Boolean).join(' · ')+'</small></span></button>'+
+    '<span><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml([p.city==='其他地区'?'':p.city,p.kind,hint].filter(Boolean).join(' · '))+'</small></span></button>'+
     '<button class="heart" aria-label="收藏 '+escapeHtml(p.name)+'" data-like-place="'+p.key+'" aria-pressed="'+!!p.liked+'">'+icon('heart')+'</button>'+
     '<div class="pin-actions"><a href="'+escapeHtml(p.url)+'" target="_blank" rel="noopener noreferrer">'+icon('map')+'导航</a>'+
+    (p.coords?'<button data-field-map="saved-'+p.key+'">'+icon('compass')+'定位</button>':'')+
     '<button data-schedule="'+p.key+'">'+icon('calendar')+(dayView?'调整日期':when||'加入行程')+'</button></div></article>';
 }
 function plannedDay(day){
@@ -892,7 +843,7 @@ function shelfResults(){
     (rows.length?'<div class="place-grid">'+rows.map(p=>placeTile(p)).join('')+'</div>':'<p class="empty">没有匹配的地点</p>');
 }
 function collectionPage(){
-  const rows=placeRows(), saved=restaurants.filter(r=>favorites.has(r.id));
+  const rows=placeRows();
   function select(key,label){
     return '<select class="field" aria-label="'+label+'" data-shelf="'+key+'"><option value="">'+label+'</option>'+
       [...new Set(rows.map(r=>r[key]))].map(v=>'<option '+(shelf[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select>';
@@ -907,8 +858,8 @@ function collectionPage(){
     '<div class="pin-select">'+select('city','全部地区')+select('kind','全部类别')+'</div><div class="pin-modes">'+
     [['all','全部'],['liked','已收藏'],['free','待安排'],['planned','已安排']].map(([id,label])=>'<button data-mode="'+id+'" aria-pressed="'+(shelf.mode===id)+'">'+label+'</button>').join('')+
     '</div></div><section id="pin-results">'+shelfResults()+'</section>':
-    '<div class="pin-empty">'+tile('places',6)+'<strong>导入后，每家店都有一张卡片</strong><p>点爱心收藏，点日历选日期。</p></div>')+
-    (saved.length?'<section class="section"><h2>探索页收藏</h2><div class="explore-grid">'+saved.map(restaurantCard).join('')+'</div></section>':'');
+    '<div class="pin-empty">'+PaperArt.stamp('p6')+'<strong>导入后，每家店都有一张卡片</strong><p>点爱心收藏，点日历选日期。</p></div>')+
+    '';
 }
 function showSinglePlace(){
   sheetContent('<h2 id="detail-title">添加单个地点</h2><form class="collection-form" id="add-map-list">'+
@@ -980,7 +931,6 @@ function saveMapPlace(form) {
   detailContent.querySelector('[role=status]').textContent='已保存';
 }
 
-
 function getMapPlaces() {
   const day = days.find(item => item.id === mapDay);
   const source = day ? stopsFor(day) : [...placesById.values()];
@@ -993,12 +943,8 @@ function mapPage() {
   const region = day ? activeRegion(day) : mapRegion;
   const split = day?.id===splitDate;
   const tickets = globalThis.sharedBook?.cards(mapDay,split ? period : '',mapRegion,places) || '';
-  const map = region === 'tokyo' ? cityPrint(region,null)+tickets : Nearby.html(day || null,false) +
-    Field.atlasPanel(places,region) + Field.tickets(places,tickets);
-  const cities = new Set(places.map(place=>place.region));
-  const mapCity = cities.size === 1 ? places[0].region : !cities.size ? region :
-    mapStyle === 'guide' && cities.has(zoomRegion) ? zoomRegion : '';
-  return heading('地图','按日期或城市查看地点。',mapCity) +
+  const map = Nearby.html(day || null,false) + (tickets||'');
+  return '<h1 class="visually-hidden" tabindex="-1">地图</h1>'+
     '<div class="filters map-filters"><select class="field" id="map-region" aria-label="地图城市">' +
     selectOptions(cityOptions, mapRegion) + '</select><select class="field" id="map-day" aria-label="地图日期">' +
     selectOptions([['all','所有日期'], ...days.map(day => [day.id, shortDate(day.id) + ' · ' + day.city])], mapDay) +
@@ -1010,13 +956,13 @@ function stopCard(place, index) {
   const privateOnly = index === undefined;
   const shared = restaurant && !privateOnly ? linkedBooking(place) : null;
   const art = stopArt(place);
-  const count = '<span>' + (index+1) + '</span>';
-  const badge = privateOnly ? art : restaurant ? '<div class="number">' + art + count + '</div>' :
-    '<button class="number landmark" data-map-point="' + place.id + '" aria-label="在地图上定位' + place.name + '">' + art + count + '</button>';
+
+  const badge = privateOnly ? art : restaurant ? '<div class="number">' + art + '</div>' :
+    '<button class="number landmark" data-map-point="' + place.id + '" aria-label="在地图上定位' + place.name + '">' + art + '</button>';
   const title = restaurant ? '<button class="stop-title" data-detail="' + place.id + '" aria-haspopup="dialog"'+
     (privateOnly ? ' data-private-only' : '')+'>' + escapeHtml(shared?.name || place.name) + icon('next') + '</button>' :
     '<button data-field-open="'+place.id+'" class="stop-title">' + place.name + icon('next')+'</button>';
-  const district = districts[areaOf[place.id]].name;
+  const district = place.area || place.city;
   const locked = restaurant && !bookings?.has(place.id) && !shared;
   const caption = locked ? '<span class="paper-confirmed">'+icon('check')+'已确认</span> · '+place.area+' · '+platforms[place.id] :
     place.city+' · '+district+' · '+(restaurant ? platforms[place.id] : '可选景点');
@@ -1027,7 +973,7 @@ function stopCard(place, index) {
     '</div>' + body + '</article>';
 }
 
-function mapDeck(places,tickets='',part='all') {
+function ticketDeck(places,tickets='') {
   const bookingAt = id => {
     const place = places.find(item=>item.id === id);
     return place && (linkedBooking(place) || bookings?.get(id));
@@ -1038,118 +984,17 @@ function mapDeck(places,tickets='',part='all') {
     '<p class="overlap">'+icon('alert')+'元旦两笔午餐时间冲突，均已保留。</p>' :
     lunchNotice(bookingAt('shibaken'),bookingAt('tables'))) +
     (missing ? '<button class="paper-unlock" data-privacy>'+icon('lock')+'从本机导入时间、人数和预约码'+icon('next')+'</button>':'');
-  const controls = '<div class="map-switch" role="group" aria-label="地图样式">' +
-    ['guide','street'].map((mode,i)=>'<button data-map-style="'+mode+'" aria-pressed="'+(mapStyle===mode)+'">'+
-      (i ? '街道' : '插画')+'</button>').join('') + '</div>';
-  if(part!=='map') return '<div class="ticket-list">' + notice + tickets + places.map(stopCard).join('') + '</div>';
-  const content = mapStyle === 'guide' ? atlas(places,zoomRegion) :
-    '<div id="leaflet-map" role="region" aria-label="街道地图"></div><p class="map-message" id="map-message">街道地图加载中…</p>';
-  return '<div class="map-frame" id="route-map">'+content+controls+'</div>';
-}
-
-function highlightPoint(id, move=true, group=false) {
-  const place = placesById.get(id);
-  if (!place) return;
-  const area = areaOf[id];
-  const selector = '[data-area="' + area + '"]';
-  if (move && mapStyle === 'guide' && !main.querySelector(selector)) {
-    zoomRegion = place.region;
-    render();
-  }
-  document.querySelectorAll('.stop-card.is-active,.guide-pin.is-active').forEach(el=>el.classList.remove('is-active'));
-  for (const item of placesById.values()) {
-    if (item.id === id || (group && areaOf[item.id] === area)) {
-      document.getElementById('card-' + item.id)?.classList.add('is-active');
-    }
-  }
-  main.querySelector(selector)?.classList.add('is-active');
-  if (!move) return;
-  if (mapStyle === 'street' && !focusMarker(id)) mapFocus = id;
-  document.getElementById('route-map')?.scrollIntoView({block:'nearest',behavior:motion()});
-}
-
-function loadLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
-  if (leafletPromise) return leafletPromise;
-  leafletPromise = new Promise((resolve, reject) => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
-    css.crossOrigin = 'anonymous';
-
-    const script = document.createElement('script');
-    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    script.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
-    script.crossOrigin = 'anonymous';
-
-    const timer = setTimeout(fail, 5500);
-    function fail() {
-      clearTimeout(timer);
-      script.remove();
-      css.remove();
-      leafletPromise = undefined;
-      reject(new Error('Leaflet unavailable'));
-    }
-    script.onerror = fail;
-    script.onload = () => { clearTimeout(timer); resolve(window.L); };
-    document.head.append(css, script);
-  });
-  return leafletPromise;
-}
-
-function focusMarker(id) {
-  const marker = markers.get(id);
-  if (!leafletMap || !marker) return false;
-  leafletMap.setView(marker.getLatLng(),Math.max(15,leafletMap.getZoom()),{animate:false});
-  marker.openPopup();
-  return true;
-}
-
-async function setupMap() {
-  const element = document.querySelector('#leaflet-map');
-  const message = document.querySelector('#map-message');
-  const places = page === 'map' ? getMapPlaces() : currentDay().places.map(id=>placesById.get(id));
-  try {
-    const L = await loadLeaflet();
-    if (!element.isConnected) return;
-    const map = leafletMap = L.map(element,{scrollWheelZoom:false,zoomControl:false,attributionControl:true});
-    L.control.zoom({position:'bottomright'}).addTo(map);
-    map.attributionControl.setPrefix(false);
-    map.attributionControl.setPosition('bottomleft');
-    const points = places.map(p=>p.coords);
-    if (places.length === 1) map.setView(points[0],15);
-    else map.fitBounds(points,{paddingTopLeft:[42,65],paddingBottomRight:[42,36],maxZoom:17});
-    let hasTile = false;
-    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{
-      minZoom:5,maxZoom:18,
-      attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>'
-    }).on('tileload',()=>{ hasTile = true; message.hidden = true; })
-      .on('tileerror',()=>{ if (!hasTile) message.textContent = '街道图暂不可用，可切回插画或打开 Google Maps'; }).addTo(map);
-
-    places.forEach((place,i)=>{
-      const pin = L.divIcon({className:'street-pin',iconSize:[32,32],iconAnchor:[16,32],popupAnchor:[0,-31],
-        html:'<span class="pin-head ' + (place.kind ? '' : 'landmark') + '"><b>'+(i+1)+'</b></span>'});
-      const marker = L.marker(place.coords,{icon:pin,title:place.name}).addTo(map);
-      marker.getElement()?.setAttribute('aria-label',place.name);
-      marker.bindPopup('<div class="map-popup"><strong>' + place.name + '</strong><br>' +
-        '<button data-pin="'+place.id+'">查看卡片</button></div>');
-      marker.on('click',()=>highlightPoint(place.id,false));
-      markers.set(place.id,marker);
-    });
-    focusMarker(mapFocus);
-    mapFocus = '';
-  } catch {
-    if (element.isConnected) message.textContent = '街道图暂不可用，可切回插画或打开 Google Maps';
-  }
+  return '<div class="ticket-list">' + notice + tickets + places.map(stopCard).join('') + '</div>';
 }
 
 function setFavorite(id, button) {
   if (favorites.has(id)) favorites.delete(id);
   else favorites.add(id);
   const saved = writeLocal('favorites', [...favorites]);
+  TripMap.updateSaved(favorites);
   button.setAttribute('aria-pressed', favorites.has(id));
   if (page === 'explore' && explore.savedOnly) renderExploreList();
+  if (page === 'map' || page === 'itinerary') Nearby.syncSaved();
   if (page === 'collection' && !dialog.open) render();
   if (saved && !dialog.open) showToast(favorites.has(id) ? '已收藏' : '已取消收藏');
 }
@@ -1186,11 +1031,7 @@ const renderers = {itinerary, explore:explorePage, map:mapPage, collection:colle
 
 function render() {
   TripMap.destroy();
-  if (leafletMap) {
-    leafletMap.remove();
-    leafletMap = undefined;
-    markers.clear();
-  }
+  main.setAttribute('data-view',page);
   for (const button of nav.querySelectorAll('button')) {
     if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -1201,7 +1042,7 @@ function render() {
   void refreshWeather();
   if (page === 'explore') renderExploreList();
   if (document.getElementById('street-map')) Nearby.mount();
-  if (document.querySelector('#leaflet-map')) setupMap();
+
 }
 
 function goTo(next, focus = true) {
@@ -1269,17 +1110,17 @@ document.addEventListener('click', event => {
   }
   if (data.speaker !== undefined) say(button);
   if (data.book) { if (globalThis.sharedBook) sharedBook.act(button); else showPrivacy(); return; }
-  if (data.artRegion) sheetContent(artView(data.artRegion));
-  if (data.lookAt !== undefined) focusArtwork(button);
   if (data.page) {
     if (data.page === 'map' && page !== 'map') {
-      mapStyle = 'guide';
+
       const day = currentDay();
       mapDay = selectedDay;
       mapRegion = 'all';
     }
-    zoomRegion = data.page === 'map' && mapDay !== 'all' ? currentDay().region : '';
+
     if(data.page==='explore' && page==='itinerary') Field.useDay(currentDay());
+    if(data.page==='explore' && page==='map') Field.useMap(mapDay,mapRegion);
+    if(data.page==='map' && page==='explore') Field.setMapContext();
     goTo(data.page);
   }
   if (button.hasAttribute('data-privacy')) showPrivacy();
@@ -1287,22 +1128,11 @@ document.addEventListener('click', event => {
   if (data.copy) copyBooking(data.copy,button);
   if (data.changeLink) editLink(data.changeLink);
   if (button.hasAttribute('data-lock')) clearBookings();
-  if (data.mapStyle) {
-    mapStyle = data.mapStyle;
-    render();
-    Field.showAtlas();
-    document.querySelector('[data-map-style="'+mapStyle+'"]')?.focus({preventScroll:true});
-  }
-  if (data.zoomRegion !== undefined) {
-    zoomRegion = data.zoomRegion;
-    render();
-    Field.showAtlas();
-  }
   if (data.period && currentDay().id === splitDate) {
     const calendar = document.querySelector('#calendar');
     const offset = calendar?.scrollLeft;
     period = data.period;
-    
+
     render();
     if (calendar) document.querySelector('#calendar').scrollLeft = offset;
     main.querySelector('[data-period="'+period+'"]').focus({preventScroll:true});
@@ -1310,9 +1140,7 @@ document.addEventListener('click', event => {
   if (data.day) {
     const oldPosition = document.querySelector('#calendar').scrollLeft;
     selectedDay = data.day;
-    
-    mapStyle = 'guide';
-    zoomRegion = currentDay().region;
+
     mapRegion = 'all';
     mapDay = selectedDay;
     render();
@@ -1340,12 +1168,6 @@ document.addEventListener('click', event => {
   }
   if (data.locate) Field.locate(data.locate);
   if (data.mapPoint) Field.locate(data.mapPoint);
-  if (data.pin) {
-    const card = document.getElementById('card-'+data.pin);
-    highlightPoint(data.pin, false, Boolean(data.area));
-    card?.scrollIntoView({block:'nearest',behavior:motion()});
-    card?.focus({preventScroll:true});
-  }
   if (data.guideFood) {
     explore = {query:'', region:data.guideFood === 'himeji' ? 'all' : data.guideFood, savedOnly:false};
     Field.useDay(currentDay());
@@ -1503,14 +1325,13 @@ document.addEventListener('change', event => {
     renderExploreList();
   }
   if (field.id === 'map-region' || field.id === 'map-day') {
-    zoomRegion = '';
-    mapStyle = 'guide';
+
     if (field.id === 'map-region') {
       mapRegion = field.value;
       if (mapRegion !== 'all') mapDay = 'all';
     } else {
       mapDay = field.value;
-      if (mapDay !== 'all') { mapRegion = 'all'; selectedDay = mapDay;  zoomRegion = currentDay().region; }
+      if (mapDay !== 'all') { mapRegion = 'all'; selectedDay = mapDay;   }
     }
     render();
     document.getElementById(field.id)?.focus({preventScroll:true});
@@ -1532,18 +1353,23 @@ dialog.addEventListener('close', () => {
 });
 
 </script>
-<script src="travellers.js?v=paper17"></script>
-<script src="culture.js?v=paper17"></script>
-<script src="scenery.js?v=paper17"></script>
-<script src="lifestyle.js?v=paper17"></script>
-<script src="food.js?v=paper17"></script>
-<script src="dining.js?v=paper17"></script>
-<script src="photos.js?v=paper17"></script>
-<script src="map.js?v=paper17"></script>
-<script src="ballot.js?v=paper17"></script>
-<script src="budget.js?v=paper17"></script>
-<script src="field.js?v=paper17"></script>
-<script src="nearby.js?v=paper17"></script>
+<script src="travellers.js?v=canal18"></script>
+<script src="culture.js?v=canal18"></script>
+<script src="scenery.js?v=canal18"></script>
+<script src="lifestyle.js?v=canal18"></script>
+<script src="food.js?v=canal18"></script>
+<script src="dining.js?v=canal18"></script>
+<script src="photos.js?v=canal18"></script>
+<script src="labels.js?v=canal18"></script>
+<script src="kinds.js?v=canal18"></script>
+<script src="paper.js?v=canal18"></script>
+<script src="decoder.js?v=canal18"></script>
+<script src="cartography.js?v=canal18"></script>
+<script src="map.js?v=canal18"></script>
+<script src="ballot.js?v=canal18"></script>
+<script src="budget.js?v=canal18"></script>
+<script src="field.js?v=canal18"></script>
+<script src="nearby.js?v=canal18"></script>
 <script>
 render();
 restoreBookings();
@@ -1552,7 +1378,7 @@ globalThis.addEventListener?.('hashchange', () => {
   if (location.hash === '#bookings') showPrivacy();
 });
 </script>
-<script src="shared.js?v=paper17"></script>
+<script src="shared.js?v=canal18"></script>
 <script>if(sharedBook.personal().length)render()</script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
