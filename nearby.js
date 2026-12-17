@@ -255,6 +255,7 @@ window.Nearby = (() => {
       if (!active()) return;
       state.locating = false;
       state.feedback = message;
+      window.TripSound?.feedback('notice');
       if (state.mode === 'all') state.mode = 'near';
       refresh();
     };
@@ -266,6 +267,7 @@ window.Nearby = (() => {
         return;
       }
       state.locating = false;
+      window.TripSound?.feedback('pin');
       setOrigin({id: '@gps', name: '我的位置', coords});
     }, () => unavailable('暂时无法取得位置，请在地图上选点。'),
     {maximumAge: 60000, timeout: 9000, enableHighAccuracy: false});

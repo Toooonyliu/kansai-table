@@ -110,6 +110,7 @@ window.Ballot = (() => {
   function vote(id) {
     if (!catalog.has(id)) return;
     if (!profile) {
+      window.TripSound?.feedback('open');
       sheet('用谁的名字投票？', '<p>为「' + escapeHtml(catalog.get(id).name) +
         '」投票。可在收藏页切换名字。</p>' + profilePicker(id));
       return;
@@ -214,7 +215,10 @@ window.Ballot = (() => {
     const data = target.dataset;
     if (data.ballotAction) return void exchange(data.ballotAction);
     if (data.ballotOpen && catalog.has(data.ballotOpen)) return Field.open(data.ballotOpen);
-    if (data.ballotVote) return vote(data.ballotVote);
+    if (data.ballotVote) {
+      if(profile)window.TripSound?.feedback(myVote(data.ballotVote)?'remove':'vote');
+      return vote(data.ballotVote);
+    }
     if (!members.includes(data.ballotMember)) return;
     profile = data.ballotMember;
     const id = data.ballotFor;

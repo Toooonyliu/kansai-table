@@ -318,7 +318,10 @@ window.TripMap = (() => {
       };
     }
     host.classList.toggle('trip-picking', !!onOrigin);
-    if (onOrigin) map.on('click', event => onOrigin([event.latlng.lat, event.latlng.lng]));
+    if (onOrigin) map.on('click', event => {
+      window.TripSound?.feedback('pin');
+      onOrigin([event.latlng.lat, event.latlng.lng]);
+    });
     const group = (options.group || []).map(item => places.get(item) || item).filter(validPoint);
     const bounds = showRoute ? [origin.coords, target.coords] :
       group.length ? group.map(place => place.coords) : points;
@@ -521,6 +524,7 @@ window.TripMap = (() => {
       }).addTo(layer);
       marker.getElement().setAttribute('aria-label', title + ' · ' + text);
       marker.on('click', () => {
+        window.TripSound?.feedback('pin');
         if (options.onOrigin) return options.onOrigin([...first.coords], first);
         if (first.stay) return options.onPick(first.id);
         if (members.length === 1) return popup(state, members, first.coords);

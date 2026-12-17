@@ -313,7 +313,10 @@ window.Postcard = (() => {
     const job=current;
     current=null;
     cancelAnimationFrame(job.frame);
-    for(const {button} of job.playing.values())button.removeAttribute('aria-busy');
+    for(const {button,sound} of job.playing.values()){
+      sound?.stop();
+      button.removeAttribute('aria-busy');
+    }
     job.playing.clear();
     job.buffer.width=job.buffer.height=1;
   }
@@ -332,10 +335,14 @@ window.Postcard = (() => {
     for(const [id,run] of job.playing){
       run.time+=dt;
       if(run.time>=run.duration || job.motion.matches){
+        run.sound?.stop();
         run.button.removeAttribute('aria-busy');
         job.playing.delete(id);
         delete job.progress[id];
-      }else job.progress[id]=run.time/run.duration;
+      }else{
+        job.progress[id]=run.time/run.duration;
+        run.sound?.frame(run.time);
+      }
     }
     display(job);
     if(job.playing.size)job.frame=requestAnimationFrame(job.next);
@@ -372,7 +379,10 @@ window.Postcard = (() => {
       if(current!==job)return;
       cached.delete(region);
       job.unavailable=true;
-      for(const {button} of job.playing.values())button.removeAttribute('aria-busy');
+      for(const {button,sound} of job.playing.values()){
+        sound?.stop();
+        button.removeAttribute('aria-busy');
+      }
       job.playing.clear();
     });
   }
@@ -383,10 +393,10 @@ window.Postcard = (() => {
     const id=button.dataset.motion;
     const spot=cities[job.region].spots.find(s=>s[0]===id);
     if(!spot||job.playing.has(id))return;
-    if(job.motion.matches){showToast(cities[job.region].alt);return;}
-    if(job.unavailable){showToast('插画暂时无法播放');return;}
+    if(job.motion.matches){window.TripSound?.feedback('tap');showToast(cities[job.region].alt);return;}
+    if(job.unavailable){window.TripSound?.feedback('notice');showToast('插画暂时无法播放');return;}
     button.setAttribute('aria-busy','true');
-    job.playing.set(id,{duration:spot[2],time:0,button});
+    job.playing.set(id,{duration:spot[2],time:0,button,sound:window.TripSound?.scene(job.region,id)});
     if(job.paint && !job.frame)job.frame=requestAnimationFrame(job.next);
   }
   document.addEventListener('click',event=>{

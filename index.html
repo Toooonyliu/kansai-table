@@ -12,19 +12,19 @@
 <link rel="icon" href="journey.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="journey.png">
 <link rel="preload" href="assets/friends.webp?v=cutpaper7" as="image">
-<link rel="stylesheet" href="travel.css?v=kansai24">
+<link rel="stylesheet" href="travel.css?v=kansai25">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" id="leaflet"></script>
-<link rel="stylesheet" href="travellers.css?v=kansai24">
-<link rel="stylesheet" href="field.css?v=kansai24">
-<link rel="stylesheet" href="nearby.css?v=kansai24">
-<link rel="stylesheet" href="ballot.css?v=kansai24">
-<link rel="stylesheet" href="budget.css?v=kansai24">
-<link rel="stylesheet" href="canal.css?v=kansai24">
+<link rel="stylesheet" href="travellers.css?v=kansai25">
+<link rel="stylesheet" href="field.css?v=kansai25">
+<link rel="stylesheet" href="nearby.css?v=kansai25">
+<link rel="stylesheet" href="ballot.css?v=kansai25">
+<link rel="stylesheet" href="budget.css?v=kansai25">
+<link rel="stylesheet" href="canal.css?v=kansai25">
 <link rel="preload" href="osaka.webp" as="image">
-<link rel="stylesheet" href="stays.css?v=kansai24">
-<link rel="stylesheet" href="flights.css?v=kansai24">
-<link rel="stylesheet" href="postcard.css?v=kansai24">
+<link rel="stylesheet" href="stays.css?v=kansai25">
+<link rel="stylesheet" href="flights.css?v=kansai25">
+<link rel="stylesheet" href="postcard.css?v=kansai25">
 <link rel="preload" href="cities.webp" as="image">
 </head>
 <body>
@@ -33,6 +33,13 @@
     <button class="brand" type="button" data-page="itinerary" aria-label="关西之旅首页">
       <strong>关西之旅</strong>
       <small>关西与东京 <span>2026.12.30 – 2027.01.06</span></small>
+    </button>
+    <button class="sound-toggle" id="sound-toggle" type="button" aria-label="音效" aria-pressed="true" hidden>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9h4l5-4.3v14.6L7 15H3Z"/>
+        <path class="waves" d="M15.6 8.8a4.6 4.6 0 0 1 0 6.4m2.8-9.5a8.8 8.8 0 0 1 0 12.6"/>
+        <path class="mute" d="m16.5 9.5 5 5m0-5-5 5"/>
+      </svg>
     </button>
     <button class="preview" id="privacy" data-book="open" type="button">预约簿</button>
   </div>
@@ -482,7 +489,9 @@ function itinerary() {
     '<button class="action primary" data-budget>' + icon('wallet') + '餐饮预算</button>' +
     (bookings?'<button class="action" data-book="add">'+icon('ticket')+'添加预约</button>':'') +
     ('<button class="action" data-page="map">' + icon('map') +
-      (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '<button class="action" data-page="collection">'+icon('heart')+'从收藏选店</button></div></section>';
+      (places.length ? '完整地图' : '查看城市地图') + '</button>') + exploreButton + '<button class="action" data-page="collection">'+icon('heart')+'从收藏选店</button></div>'+
+    '<a class="sound-guide" href="soundbook.html?v=kansai25" target="_blank" rel="noopener noreferrer">'+
+    '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 9v6"/></svg>音效清单与试听'+icon('external')+'</a></section>';
 }
 
 // This public guide has no bundled booking references or order URLs.
@@ -1406,32 +1415,34 @@ dialog.addEventListener('close', () => {
 });
 
 </script>
-<script src="travellers.js?v=kansai24"></script>
-<script src="culture.js?v=kansai24"></script>
-<script src="scenery.js?v=kansai24"></script>
-<script src="lifestyle.js?v=kansai24"></script>
-<script src="food.js?v=kansai24"></script>
-<script src="dining.js?v=kansai24"></script>
-<script src="photos.js?v=kansai24"></script>
-<script src="tokyo.js?v=kansai24"></script>
-<script src="labels.js?v=kansai24"></script>
-<script src="kinds.js?v=kansai24"></script>
-<script src="paper.js?v=kansai24"></script>
-<script src="skylife.js?v=kansai24"></script>
-<script src="lanterns.js?v=kansai24"></script>
-<script src="riverboat.js?v=kansai24"></script>
-<script src="moat.js?v=kansai24"></script>
-<script src="postcard.js?v=kansai24"></script>
-<script src="receipts.js?v=kansai24"></script>
-<script src="stays.js?v=kansai24"></script>
-<script src="flights.js?v=kansai24"></script>
-<script src="decoder.js?v=kansai24"></script>
-<script src="cartography.js?v=kansai24"></script>
-<script src="map.js?v=kansai24"></script>
-<script src="ballot.js?v=kansai24"></script>
-<script src="budget.js?v=kansai24"></script>
-<script src="field.js?v=kansai24"></script>
-<script src="nearby.js?v=kansai24"></script>
+<script src="foley.js?v=kansai25"></script>
+<script src="sound.js?v=kansai25"></script>
+<script src="travellers.js?v=kansai25"></script>
+<script src="culture.js?v=kansai25"></script>
+<script src="scenery.js?v=kansai25"></script>
+<script src="lifestyle.js?v=kansai25"></script>
+<script src="food.js?v=kansai25"></script>
+<script src="dining.js?v=kansai25"></script>
+<script src="photos.js?v=kansai25"></script>
+<script src="tokyo.js?v=kansai25"></script>
+<script src="labels.js?v=kansai25"></script>
+<script src="kinds.js?v=kansai25"></script>
+<script src="paper.js?v=kansai25"></script>
+<script src="skylife.js?v=kansai25"></script>
+<script src="lanterns.js?v=kansai25"></script>
+<script src="riverboat.js?v=kansai25"></script>
+<script src="moat.js?v=kansai25"></script>
+<script src="postcard.js?v=kansai25"></script>
+<script src="receipts.js?v=kansai25"></script>
+<script src="stays.js?v=kansai25"></script>
+<script src="flights.js?v=kansai25"></script>
+<script src="decoder.js?v=kansai25"></script>
+<script src="cartography.js?v=kansai25"></script>
+<script src="map.js?v=kansai25"></script>
+<script src="ballot.js?v=kansai25"></script>
+<script src="budget.js?v=kansai25"></script>
+<script src="field.js?v=kansai25"></script>
+<script src="nearby.js?v=kansai25"></script>
 <script>
 render();
 restoreBookings();
@@ -1440,7 +1451,7 @@ globalThis.addEventListener?.('hashchange', () => {
   if (location.hash === '#bookings') showPrivacy();
 });
 </script>
-<script src="shared.js?v=kansai24"></script>
+<script src="shared.js?v=kansai25"></script>
 <script>if(sharedBook.personal().length)render()</script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

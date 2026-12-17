@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="referrer" content="no-referrer">
+<title>音效清单 · 关西之旅</title>
+<link rel="icon" href="journey.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="journey.png">
+<style>
+  :root{
+    --ink:#202325;--muted:#626668;--blue:#1554c8;--rule:#e6e6e4;
+    --inset:clamp(16px,4.6vw,28px);--bar:calc(48px + env(safe-area-inset-top));
+    font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:white;-webkit-text-size-adjust:100%;
+  }
+  *{box-sizing:border-box}
+  body,h1,h2,h3,p{margin:0}
+  body{max-width:660px;margin:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) max(28px,env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:white;z-index:2}
+  button,a{color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  a{text-decoration:none}
+  button{cursor:pointer;text-align:left;font:inherit;border:0;background:transparent}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+  header{padding:6px var(--inset) 13px}
+  .top,.back,h1,nav,nav a,footer{display:flex;align-items:center}
+  .top,footer{justify-content:space-between}
+  .top{font-size:12px;color:var(--muted);gap:8px}
+  .back{min-height:44px;gap:4px;margin-left:-4px;font-size:15px;font-weight:650;color:var(--ink)}
+  h1{font-size:clamp(27px,7.5vw,36px);letter-spacing:-.03em;gap:12px;margin:11px 0 6px}
+  header p{font-size:13px;line-height:1.6;color:var(--muted)}
+  nav{position:sticky;top:env(safe-area-inset-top);z-index:1;min-height:48px;padding:0 var(--inset);gap:4px;background:#fff;border-bottom:1px solid var(--rule)}
+  nav:empty{display:none}
+  nav a{min-height:44px;flex:1;justify-content:center;font-size:14px;font-weight:600;position:relative}
+  nav a:last-child{flex:1.25}
+  nav a[aria-current]{color:var(--blue)}
+  nav a[aria-current]::after{content:"";position:absolute;bottom:-2px;left:20%;right:20%;height:3px;border-radius:2px;background:currentColor}
+  section,.entry{scroll-margin-top:var(--bar)}
+  section{padding-top:14px}
+  .poster{position:relative;isolation:isolate;aspect-ratio:1494/648;background:no-repeat bottom center/100% auto}
+  .poster h2{position:absolute;left:var(--inset);top:13%;font-size:clamp(24px,7vw,36px);line-height:1.2}
+  .poster small{display:block;font-size:clamp(11px,3vw,15px);letter-spacing:.12em;color:#b74129;margin-bottom:5px}
+  #osaka .poster{background-image:url(osaka.webp)}
+  section:not(#osaka) .poster::before{
+    content:"";position:absolute;inset:auto 0 0;z-index:-1;aspect-ratio:1254/415;background:url(cities.webp) center/100% auto no-repeat;
+  }
+  section#kobe .poster::before{background-position:center top}
+  section#tokyo .poster::before{background-position:center bottom}
+  .entries{padding:0 var(--inset)}
+  .entry{width:100%;display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:13px;padding:15px 0;min-height:70px;border-bottom:1px solid var(--rule)}
+  .entry strong,.entry small{display:block;overflow-wrap:anywhere}
+  .entry strong{font-size:16px;line-height:1.38}
+  .entry small{font-size:13px;line-height:1.5;color:var(--muted);margin-top:3px}
+  .length{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .player{width:100%;display:block;fill:var(--ink);background:#f4f4f2;border-radius:50%}
+  .player circle{display:none;fill:none;stroke:var(--blue);stroke-width:2.2;stroke-linecap:round}
+  .player rect{display:none}
+  .entry[aria-pressed=true] .player{background:#eaf0ff;fill:var(--blue)}
+  .entry[aria-pressed=true] strong{color:var(--blue)}
+  .entry[aria-pressed=true] path{display:none}
+  .entry[aria-pressed=true] rect{display:block}
+  @media(prefers-reduced-motion:no-preference){
+    .entry[aria-pressed=true] circle{display:block;stroke-dasharray:100;animation:progress var(--duration,1s) linear both}
+    @keyframes progress{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+  }
+  @media(hover:hover){.entry:hover strong,nav a:hover,.back:hover{color:var(--blue)}}
+  @media(max-width:359px){.entry{gap:9px;grid-template-columns:34px minmax(0,1fr) auto}.top{font-size:11px}}
+  #controls{padding:42px var(--inset) 10px}
+  #controls h2{font-size:25px}
+  #controls h3{color:#b74129;font-size:14px;margin-top:25px}
+  footer{padding:12px var(--inset);color:var(--blue);font-size:14px}
+  footer a{padding-block:14px}
+  #notice{position:fixed;z-index:2;bottom:max(18px,env(safe-area-inset-bottom));left:5%;right:5%;margin:auto;max-width:440px;padding:12px 16px;background:var(--ink);color:#fff;border-radius:14px;font-size:14px}
+  #notice:empty{display:none}
+</style>
+</head>
+<body id="top">
+<header>
+  <div class="top">
+    <a class="back" href="index.html?v=kansai25" aria-label="返回关西之旅首页">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      关西之旅
+    </a>
+    <span id="count"></span>
+  </div>
+  <h1>音效清单
+    <svg width="32" height="26" viewBox="0 0 32 26" aria-hidden="true"><path d="M2 11v4m5.6-9v14m5.6-18v22m5.6-15v8m5.6-12v16m5.6-11v6" stroke="#d8432e" stroke-width="3.3" stroke-linecap="round"/></svg>
+  </h1>
+  <p>轻点试听，再点停止。主页的静音设置保持不变。</p>
+</header>
+<nav aria-label="音效目录"></nav>
+<main></main>
+<footer><a href="index.html?v=kansai25">返回行程</a><a href="#top">回到顶部 ↑</a></footer>
+<div id="notice" role="status"></div>
+<noscript>请启用 JavaScript 查看并试听音效。</noscript>
+<script src="foley.js?v=kansai25"></script>
+<script src="sound.js?v=kansai25"></script>
+<script>
+  (() => {
+    const notice=document.getElementById('notice');
+    let timer;
+    window.addEventListener('soundunavailable',()=>{
+      notice.textContent='当前无法播放音效，请在浏览器中重新打开此页。';
+      clearTimeout(timer);
+      timer=setTimeout(()=>{notice.textContent=''},4500);
+    });
+    if(!window.Foley || !window.TripSound){notice.textContent='音效清单加载失败，请联网刷新此页。';return}
+    const {scenes,controls}=window.Foley;
+    document.getElementById('count').textContent=scenes.length+' 个场景 · '+controls.length+' 种操作音';
+    const nav=document.querySelector('nav'),main=document.querySelector('main');
+    const cities={'大阪':'osaka','神户':'kobe','姬路':'himeji','东京':'tokyo'};
+    const sections=[];
+    function append(parent,tag,text,style){
+      const el=document.createElement(tag);
+      if(style)el.className=style;
+      if(text)el.textContent=text;
+      parent.append(el);
+      return el;
+    }
+    function section(id,label){
+      const panel=append(main,'section');
+      panel.id=id;
+      panel.setAttribute('aria-label',label);
+      const link=append(nav,'a',label);
+      link.href='#'+id;
+      sections.push({panel,link});
+      return panel;
+    }
+    function entry(parent,{id,title,description,ms}){
+      const button=append(parent,'button','','entry');
+      button.type='button';
+      button.dataset.audition=id;
+      button.setAttribute('aria-pressed','false');
+      button.innerHTML='<svg viewBox="0 0 40 40" class="player" aria-hidden="true">'+
+        '<circle cx="20" cy="20" r="18.5" transform="rotate(-90 20 20)" pathLength="100"/>'+
+        '<path d="M15 13.5Q15 11.6 16.8 12.7L27 19Q28.6 20 27 21L16.8 27.3Q15 28.4 15 26.5Z"/>'+
+        '<rect x="14" y="14" width="12" height="12" rx="2"/></svg>';
+      const copy=append(button,'span');
+      append(copy,'strong',title);
+      append(copy,'small',description);
+      append(button,'span',ms<1000?ms+' ms':(ms/1000).toFixed(2)+' s','length');
+    }
+    for(const [city,key] of Object.entries(cities)){
+      const panel=section(key,city);
+      const title=append(append(panel,'div','','poster'),'h2');
+      append(title,'small',key.toUpperCase()).setAttribute('aria-hidden','true');
+      title.append(city);
+      const list=append(panel,'div','','entries');
+      scenes.filter(item=>item.group===city).forEach(item=>entry(list,item));
+    }
+    const basics=section('controls','操作音');
+    append(basics,'h2','基础操作');
+    append(basics,'p','滚动、打字、拖动地图和自动刷新时保持安静。');
+    for(const group of new Set(controls.map(item=>item.group))){
+      append(basics,'h3',group);
+      controls.filter(item=>item.group===group).forEach(item=>entry(basics,item));
+    }
+    let selected;
+    function markSection(){
+      const line=nav.getBoundingClientRect().bottom+24;
+      let active=sections[0].link;
+      for(const {panel,link} of sections){
+        if(panel.getBoundingClientRect().top>line)break;
+        active=link;
+      }
+      if(selected===active)return;
+      selected?.removeAttribute('aria-current');
+      active.setAttribute('aria-current','location');
+      selected=active;
+    }
+    markSection();
+    window.addEventListener('scroll',markSection,{passive:true});
+    window.addEventListener('resize',markSection);
+  })();
+</script>
+</body>
+</html>
