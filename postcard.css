@@ -1,0 +1,84 @@
+/* One unframed spread across all dates. The guide itself keeps its reading
+   width; the illustration and cast sit outside that narrower column. */
+#main.wrap[data-view="itinerary"]{width:100%;max-width:none;padding-inline:0}
+#main>.itinerary{min-width:0}
+.postcard{
+  position:relative;isolation:isolate;container-type:inline-size;
+  width:100%;max-width:clamp(620px,112svh,1080px);margin:0 auto;
+  aspect-ratio:1494/648;overflow:hidden;overflow:clip;background:white
+}
+.panorama{
+  position:absolute;inset:auto auto 0 -2.5%;width:105%;
+  background:url(cities.webp) center / 100% auto no-repeat
+}
+.postcard-osaka .panorama{width:100%;left:0;background-image:url(osaka.webp)}
+.postcard-kobe .panorama{background-position:50% 0}
+.postcard-tokyo .panorama{background-position:50% 100%}
+/* Leave the still under the opaque canvas. In WebKit, a new canvas can
+   reach the compositor a frame later than its CSS visibility change. */
+.panorama canvas{position:absolute;inset:0;display:block;width:100%;height:100%;visibility:hidden;pointer-events:none}
+.panorama.ready canvas{visibility:visible}
+.city-title{
+  position:absolute;z-index:1;top:9%;text-align:left;pointer-events:none;
+  left:max(var(--gutter),env(safe-area-inset-left),calc(50% - 474px))
+}
+.city-title small{display:block;color:#b74129;font-size:clamp(11px,2.95cqw,15px);font-weight:750;letter-spacing:.106em;line-height:1.2}
+.city-title small span{margin:0 .24em;color:#d58f6d}
+.city-title h1{font-weight:790;font-size:clamp(23px,7.6cqw,52px);letter-spacing:-.036em;line-height:1.16;margin-top:.25em;white-space:nowrap}
+.city-title .long-city{font-size:clamp(20px,6.3cqw,45px)}
+.scene-hit{
+  position:absolute;display:block;cursor:pointer;outline-offset:-3px;
+  touch-action:manipulation;min-height:44px;min-width:44px
+}
+.scene-hit:focus-visible{outline:2px solid var(--blue);border-radius:20px}
+.scene-hit svg{
+  position:absolute;top:var(--gy);left:var(--gx);width:clamp(13px,3.6cqw,21px);
+  transform:translate(-50%,-50%);fill:#f6a008;stroke:#fff;stroke-width:3;
+  paint-order:stroke;stroke-linejoin:round;pointer-events:none;
+  filter:drop-shadow(0 1px 1px #60470036)
+}
+.scene-hit svg path+path{fill:#ffca40}
+.panorama:not(.ready) .scene-hit svg{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .scene-hit svg{transition:opacity .28s ease,transform .28s ease}
+  .scene-hit[aria-busy] svg{opacity:0;transform:translate(-50%,-35%) scale(.6)}
+}
+@media(hover:hover){
+  .scene-hit:hover:not([aria-busy]) svg{transform:translate(-50%,-50%) scale(1.24)}
+}
+@media(min-aspect-ratio:112/100), (min-width:1081px){
+  .postcard{
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent);
+    mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)
+  }
+}
+main .scene,main .scene[data-size="2"]{
+  min-height:0;padding:40px 0 10px;margin-top:-10px;gap:clamp(16px,6vw,48px);
+  pointer-events:none
+}
+main .scene[data-size="2"]{gap:clamp(24px,9vw,62px)}
+main .scene .speaker,main .scene[data-size="2"] .speaker{pointer-events:auto;width:clamp(46px,13.2vw,67px)}
+main .speaker .friend-name{margin-top:3px;color:#535758;font-size:clamp(11px,2.7vw,12px);line-height:1.22;font-weight:500}
+main .speaker .speech,main .speaker[data-speaker="C"] .speech,main .scene[data-size="2"] .speaker[data-speaker="C"] .speech{
+  --color:#fff;bottom:calc(100% + 10px);padding:6px 12px;
+  border-radius:14px;color:#242626;white-space:nowrap;
+  filter:drop-shadow(0 1px 1px #18333d22) drop-shadow(0 2px 5px #193a5115)
+}
+main .speaker .speech::after{border-width:5px;left:calc(var(--tip) - 5px)}
+main .speech strong{font-size:clamp(12px,2.85vw,14px);line-height:1.22;font-weight:600}
+main .scene[data-size="4"] .speaker:first-child .speech{--tip:min(50%,13.5vw)}
+main .scene[data-size="4"] .speaker:last-child .speech{--tip:max(50%,100% - 13.5vw)}
+@media(min-width:721px){
+  main .scene,main .scene[data-size="2"]{margin-top:-16px;padding-top:48px;padding-bottom:13px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .topline{padding-block:6px}
+  .brand strong{font-size:22px}
+  .postcard{max-width:clamp(330px,calc((100svh - 213px - env(safe-area-inset-bottom)) * 2.305),590px)}
+  .city-title{left:5.2cqw}
+  main .scene,main .scene[data-size="2"]{margin-top:-10px;padding:38px 0 5px;gap:30px}
+  main .scene .speaker,main .scene[data-size="2"] .speaker{width:44px}
+  main .speech strong{font-size:12px}
+  main .speaker .friend-name{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.speech,.speaker .art{animation:none;transition:none}}

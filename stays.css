@@ -1,7 +1,3 @@
-/* A full-size tap target keeps the illustration unobstructed on narrow phones. */
-.postcard .scene-hit{position:absolute;inset:0;width:100%;height:100%;z-index:2;cursor:pointer;outline-offset:-3px}
-.postcard:not(.postcard-osaka) canvas{height:auto;aspect-ratio:3.025;pointer-events:none}
-.postcard .scene-hit:focus-visible{outline:2px solid var(--blue);border-radius:8px}
 .overnight{margin:11px 0 16px}
 .overnight header{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px}
 .overnight h2{font-size:19px;font-weight:730;letter-spacing:-.025em}

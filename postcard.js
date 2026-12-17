@@ -1,52 +1,66 @@
-// Each frame is an overlay. The original artwork remains the zero-motion fallback.
+// A spot is drawn and tapped in the same coordinate system as its illustration.
+// The rectangles have generous touch areas, with a small gold glint at the point
+// of interest. The controls stay in the DOM while other gestures are playing.
 window.Postcard = (() => {
-  const scenesByCity={
-    osaka:['大阪道顿堀的大蟹招牌与游船','点一下，让道顿堀的蟹腿动起来','道顿堀的大蟹招牌',1450],
-    kobe:['神户港塔和海洋博物馆','点一下，让渡轮驶过神户港','神户港的白色渡轮',4580],
-    himeji:['姬路城和护城河','点一下，让白鹭飞过姬路城','姬路城又名白鹭城',3200],
-    tokyo:['东京塔与列车','点一下，让黄色列车驶过高架桥','东京塔下的黄色列车',2760]
+  const cities={
+    osaka:{alt:'大阪道顿堀的大蟹招牌、游船与烟花',w:1494,h:648,top:0,spots:[
+      ['crab','道顿堀的蟹腿动起来',2050,[832,188,502,293],[864,209]],
+      ['cruise','黄色游船驶过道顿堀',5350,[8,412,494,236],[224,536]],
+      ['fireworks','跨年烟花在大阪上空绽放',2800,[1168,0,326,187],[1359,137]]
+    ]},
+    kobe:{alt:'神户港塔、海洋博物馆与渡轮',w:1254,h:415,top:0,spots:[
+      ['ferry','渡轮驶过神户港',5350,[0,222,394,193],[207,314]],
+      ['port','神户港塔从下到上亮灯',3900,[684,2,276,380],[770,71]],
+      ['gulls','海鸥从海洋博物馆飞起',4250,[961,112,292,273],[1135,148]]
+    ]},
+    himeji:{alt:'姬路城、红桥与护城河边的樱树',w:1254,h:415,top:420,spots:[
+      ['herons','白鹭飞过姬路城',3860,[534,0,510,302],[774,81]],
+      ['koi','锦鲤跃出红桥下的水面',3100,[45,226,407,189],[269,275]],
+      ['petals','护城河畔的花瓣随风飘起',3600,[1045,180,209,235],[1137,282]]
+    ]},
+    tokyo:{alt:'东京塔、高架电车与樱花',w:1254,h:415,top:839,spots:[
+      ['rail','黄色列车驶过高架桥',3520,[0,219,440,196],[234,278]],
+      ['tower','东京塔和街灯依次亮起',3700,[720,0,307,403],[806,118]],
+      ['petals','东京塔下的花瓣随风飘起',3600,[1028,213,226,202],[1119,312]]
+    ]}
   };
   const TAU=Math.PI*2, sin=Math.sin, cos=Math.cos;
   const clamp=t=>Math.max(0,Math.min(1,t));
-  const glide=t=>t-sin(TAU*t)/TAU;
+  const images=new Map(), cached=new Map();
   let current=null;
-  const images=new Map();
   function ready(url){
-    if(images.has(url))return images.get(url);
-    const p=new Promise((resolve,reject)=>{
+    if(!images.has(url)){
       const img=new Image();
-      img.onload=()=>resolve(img);
-      img.onerror=()=>{images.delete(url); reject(new Error('Missing illustration'));};
+      const promise=new Promise((resolve,reject)=>{
+        img.onload=()=>resolve(img);
+        img.onerror=()=>{images.delete(url);reject(new Error('Missing illustration'));};
+      });
+      images.set(url,promise);
       img.src=url;
-    });
-    images.set(url,p);
-    return p;
-  }
-  function stop(){
-    if(!current)return;
-    cancelAnimationFrame(current.frame);
-    current.layer.remove();
-    current.button.removeAttribute('aria-busy');
-    current=null;
+    }
+    return images.get(url);
   }
   function show(day){
     const region=activeRegion(day);
-    const [alt,label]=scenesByCity[region];
+    const {alt,w,h,spots}=cities[region];
     const name=day.id===splitDate ? (isEvening(day)?'神户 → 东京':'神户午餐') : day.theme;
     const number=String(days.indexOf(day)+1).padStart(2,'0');
-    if(typeof Image==='function' && (region==='kobe'||region==='tokyo')){
-      // Warm the matching still; a network error can be retried on tap.
-      ready('harbor.webp').catch(()=>{});
-    }
+    const pc=(x,n)=>(100*x/n).toFixed(3)+'%';
+    const hit=spots.map(([id,action,,[x,y,a,b],[gx,gy]])=>{
+      const style='left:'+pc(x,w)+';top:'+pc(y,h)+';width:'+pc(a,w)+';height:'+pc(b,h)+
+        ';--gx:'+pc(gx-x,a)+';--gy:'+pc(gy-y,b);
+      const label='点一下，让'+action;
+      return '<button type="button" class="scene-hit" data-scene="'+region+'" data-motion="'+id+'" '+
+        (id==='crab'?'data-crab ':'')+'style="'+style+'" aria-label="'+label+'" title="'+label+'">'+
+        '<svg aria-hidden="true" viewBox="0 0 28 28"><path d="M12 2Q13.6 12 22 14Q14 15 12 26Q10 16 2 14Q10.4 12 12 2Z"/>'+
+        '<path d="M23 2Q24 6 27 7Q24 8 23 12Q22 8 19 7Q22 6 23 2Z"/></svg></button>';
+    }).join('');
     return '<section class="postcard postcard-'+region+'" aria-label="'+alt+'">'+
-      (region==='osaka'?'<img class="skyline" src="osaka.webp" alt="'+alt+'" fetchpriority="high">':
-       '<div role="img" class="skyline" aria-label="'+alt+'"></div>')+
       '<div class="city-title"><small>DAY '+number+' <span>/</span> '+scenes[region].english.toUpperCase()+'</small>'+
       '<h1 tabindex="-1" class="'+(name.length>5?'long-city':'')+'">'+name+'</h1></div>'+
-      '<button type="button" class="scene-hit" data-scene="'+region+'" '+(region==='osaka'?'data-crab ':'')+
-      'aria-label="'+label+'" title="'+label+'"></button></section>';
+      '<div class="panorama" style="aspect-ratio:'+w+'/'+h+'"><canvas role="img" aria-label="'+alt+
+      '" width="'+w+'" height="'+h+'"></canvas>'+hit+'</div></section>';
   }
-
   function canvas(w,h){
     const layer=document.createElement('canvas');
     layer.width=w;layer.height=h;
@@ -81,14 +95,17 @@ window.Postcard = (() => {
     const parts=joints.map(([x,y,side,n,points])=>{
       const left=side===1?860:1130,top=n===0?196:280;
       const sprite=canvas(185,156);
-      const c=sprite.getContext('2d');
+      const c=sprite.getContext('2d',{willReadFrequently:true});
       const data=src.getImageData(left,top,sprite.width,sprite.height);
       const mask=path(points);
+      // Scan a raster mask, instead of asking the browser to perform a
+      // path hit test for every pixel while the first scene is loading.
+      c.save();c.translate(-left,-top);c.fill(mask);c.restore();
+      const coverage=c.getImageData(0,0,sprite.width,sprite.height).data;
       for(let i=0;i<data.data.length;i+=4){
-        const u=left+(i/4)%sprite.width,v=top+Math.floor(i/4/sprite.width);
         const px=data.data;
         const alpha=clamp((px[i]-px[i+2]-17)/210);
-        if(!alpha||!src.isPointInPath(mask,u+.5,v+.5)){px[i+3]=0;continue}
+        if(!alpha||coverage[i+3]<128){px[i+3]=0;continue}
         px[i+3]=Math.round(alpha*255);
         if(alpha<1){
           for(let ch=0;ch<3;ch++)px[i+ch]=(px[i+ch]-(1-alpha)*[251,246,239][ch])/alpha;
@@ -109,7 +126,7 @@ window.Postcard = (() => {
     // tip still stays inside the sign. Claws lift away from the upper legs.
     const flank=side===1?0:0.49;
     const envelope=sin(Math.PI*t)**2;
-    const phase=2*TAU*t+flank;
+    const phase=1.64*TAU*t+flank-.46;
     return side*envelope*(n===0 ? .022+.084*sin(phase) : .074*sin(phase-.085*n));
   }
   function crab(ctx,t){
@@ -125,7 +142,7 @@ window.Postcard = (() => {
 
   // The artwork is a three-row sheet. Use the very same source rectangles
   // as background-position in CSS. Moving vehicles are separate rigid parts.
-  const W=1254, H=W/3.025;
+  const W=1254, H=415;
   const ferry=[48,374,57,370,68,370,73,360,78,359,80,344,97,342,103,322,124,322,133,335,138,335,143,331,166,331,171,341,181,342,199,371,242,370,229,394,214,396,64,398,56,393];
   const train=[81,1179,83,1154,92,1147,107,1146,109,1143,142,1144,148,1147,177,1148,186,1154,187,1185,
                190,1185,193,1157,200,1151,219,1152,225,1149,249,1150,253,1154,269,1154,276,1161,273,1190,
@@ -136,23 +153,32 @@ window.Postcard = (() => {
     const top=kobe?0:W-H;
     const cut=kobe?boatPath():railPath();
     const advance=kobe?1472:478;
+    // Rasterise the cutout once. Translating a small antialiased sprite avoids
+    // retracing a subpixel clipping mask around the windows on every frame.
+    const [sx,sy,sw,sh]=kobe?[45,318,201,84]:[78,1140,288,59];
+    const sprite=canvas(sw,sh), c=sprite.getContext('2d');
+    c.translate(-sx,-sy);c.clip(cut);c.drawImage(source,0,0);
+    const track=path([0,1122,522,1122,522,1147,474,1186,471,1210,0,1210]);
+    const ramp=.18;
+    const travel=t=>t<ramp?t*t/(2*ramp):t>1-ramp?1-ramp-(1-t)**2/(2*ramp):t-ramp/2;
     return (ctx,t)=>{
-      const distance=glide(t)*advance;
+      if(t===1)t=0;
+      const distance=advance*travel(t)/(1-ramp);
       ctx.save();ctx.translate(0,-top);
       // Replace only the little patch behind the moving object.
       const rect=kobe?[25,290,238,116]:[62,1135,320,72];
       ctx.drawImage(back,...rect,...rect);
       if(!kobe){
         // The tracks continue behind the blue station roof on the right.
-        ctx.clip(path([0,1122,522,1122,522,1147,474,1186,471,1210,0,1210]));
+        ctx.clip(track);
       }
       for(const lap of [0,1]){
         const dx=kobe?distance-lap*advance:lap*advance-distance;
         const wave=sin(Math.PI*t);
-        const dy=kobe ? wave*2.5*sin(TAU*t*4) : dx*.056;
+        const dy=kobe ? wave*2.1*sin(TAU*t*3) : dx*.056;
         ctx.save();ctx.translate(dx,dy);
         if(kobe){
-          ctx.translate(144,393);ctx.rotate(.017*wave*sin(TAU*t*3));ctx.translate(-144,-393);
+          ctx.translate(144,393);ctx.rotate(.013*wave*sin(TAU*t*2.5));ctx.translate(-144,-393);
           ctx.save();ctx.globalAlpha=.9*wave;ctx.lineCap='round';
           for(let n=0;n<3;n++) {
             const len=55+15*sin(t*TAU*5+n),y=397+n*5;
@@ -162,7 +188,7 @@ window.Postcard = (() => {
           }
           ctx.restore();
         }
-        ctx.clip(cut);ctx.drawImage(source,0,0,W,W);
+        ctx.drawImage(sprite,sx,sy);
         ctx.restore();
       }
       ctx.restore();
@@ -204,61 +230,171 @@ window.Postcard = (() => {
       const u=(t-lag)/.84;
       if(u<0||u>1)continue;
       const x=845-920*u, phase=TAU*(u*3.8+lag);
-      const y=93+shift+150*u-73*sin(Math.PI*u)+5*sin(phase-.7);
+      const y=98+shift+196*u-36*sin(Math.PI*u)+5*sin(phase-.7);
       ctx.save();
       ctx.globalAlpha=clamp(u*10)*clamp((1-u)*9);
       ctx.translate(x,y);ctx.rotate(.15-.47*u);ctx.scale(scale,scale);
       egret(ctx,phase);ctx.restore();
     }
   }
-  async function play(button){
-    const region=button.dataset.scene;
-    if(current?.button===button)return;
-    const box=button.closest('.postcard');
-    if(!box)return;
-    const [, ,note,ms]=scenesByCity[region];
-    const motion=matchMedia('(prefers-reduced-motion:reduce)');
-    if(motion.matches){showToast(note);return;}
-    stop();
-    const osaka=region==='osaka';
-    const layer=canvas(osaka?1494:W,osaka?648:Math.round(H));
-    const ctx=layer.getContext('2d');
-    if(!ctx)return;
-    const job=current={button,layer,frame:0};
-    layer.setAttribute('aria-hidden','true');
-    button.setAttribute('aria-busy','true');
-    try {
-      let paint;
-      if(osaka){
-        puppet??=prepareCrab(await ready('osaka.webp'));
-        paint=crab;
-      } else if(region==='himeji'){
-        paint=flight;
-      } else {
-        const parts=await Promise.all([ready('cities.webp'),ready('harbor.webp')]);
-        paint=vehicle(...parts,region==='kobe');
-      }
-      if(job!==current || !button.isConnected)return;
-      box.appendChild(layer);
-      const start=performance.now();
-      const draw=now=>{
-        if(current!==job)return;
-        const t=clamp((now-start)/ms);
-        if(t>=1||!button.isConnected||motion.matches){stop();return;}
-        ctx.clearRect(0,0,layer.width,layer.height);
-        ctx.save();
-        ctx.globalAlpha=Math.min(1,t*30,(1-t)*30);
-        paint(ctx,t);ctx.restore();
-        job.frame=requestAnimationFrame(draw);
-      };
-      job.frame=requestAnimationFrame(draw);
-    } catch {
-      if(job===current){stop();showToast('插画加载中，请稍后再点一次');}
+  // The lower bank has a brush edge. Draw it in scene space so the light
+  // ripples remain anchored even as the ferry sails past them.
+  function fringe(w,h){
+    const strip=canvas(w,21),c=strip.getContext('2d');
+    let seed=195;
+    const modulus=2**31-1;
+    const rand=()=>((seed=seed*16807%modulus)/modulus);
+    c.fillStyle='#fff';c.beginPath();c.moveTo(0,21);
+    for(let x=0;x<=w+6;x+=5){
+      const wave=13+2.7*sin(x*.018)+2.2*cos(x*.041)+1.1*sin(x*.061);
+      c.lineTo(x,wave+rand()*2.5);
     }
+    c.lineTo(w,21);c.fill();
+    for(let n=0;n<70;n++){
+      c.beginPath();
+      c.ellipse(rand()*w,7+rand()*11,4+rand()*41,.6+rand()*1.7,(rand()-.5)*.045,0,TAU);
+      c.fill();
+    }
+    return ctx=>ctx.drawImage(strip,0,h-21);
+  }
+
+  // Prepare the stationary parts once. A single opaque frame is presented
+  // for every tick, including the first and last. The DOM never has to swap
+  // between slightly different still and animated versions of the city.
+  function compose(region,source,back){
+    const {w,h,top}=cities[region];
+    const paper=canvas(w,h),c=paper.getContext('2d',{alpha:false});
+    c.drawImage(source,0,top,w,h,0,0,w,h);
+    // The shared printing plate has a couple of stray pixels from the rows
+    // above/below. Keep those out of the white sky and Himeji moat.
+    c.fillStyle='white';
+    if(region==='himeji'){
+      c.fillRect(0,0,w,9);
+      c.drawImage(source,901,814,34,21,869,394,34,21);
+    }
+    if(region==='tokyo'){
+      c.fillRect(0,0,880,10);c.fillRect(895,0,w-895,10);
+    }
+    // Match the paper whites (253 and 254) to the page without a CSS
+    // blend layer that would be re-rasterized by WebKit during animation.
+    c.save();
+    c.globalCompositeOperation='lighter';
+    c.fillStyle=region==='osaka'?'#020202':'#010101';
+    c.fillRect(0,0,w,h);c.restore();
+    const effects={};
+    const finish=fringe(w,h);
+    if(region==='osaka'){
+      puppet??=prepareCrab(source);
+      effects.cruise=Riverboat.prepare(source);
+      effects.crab=crab;
+      effects.fireworks=Skylife.fireworks;
+    }else if(region==='himeji'){
+      effects.herons=flight;
+      effects.koi=Moat.jump;
+      effects.petals=Skylife.petals;
+    }else if(region==='kobe'){
+      effects.ferry=vehicle(source,back,true);
+      effects.port=Lanterns.kobe;
+      effects.gulls=Skylife.gulls;
+    }else{
+      effects.rail=vehicle(source,back,false);
+      effects.tower=Lanterns.tokyo;
+      effects.petals=Skylife.petals;
+    }
+    const painters=Object.entries(effects);
+    return function paint(ctx,progress){
+      ctx.drawImage(paper,0,0);
+      for(const [id,draw] of painters)draw(ctx,progress[id]||0);
+      finish(ctx);
+    };
+  }
+  function stop(){
+    if(!current)return;
+    const job=current;
+    current=null;
+    cancelAnimationFrame(job.frame);
+    for(const {button} of job.playing.values())button.removeAttribute('aria-busy');
+    job.playing.clear();
+    job.buffer.width=job.buffer.height=1;
+  }
+  function display(job){
+    job.paint(job.context,job.progress);
+    job.screen.drawImage(job.buffer,0,0);
+  }
+  function tick(job,now){
+    if(current!==job)return;
+    job.frame=0;
+    if(!job.box.isConnected){stop();return;}
+    // Throttling and switching back from the background must not teleport a
+    // boat. Limit the simulation step while retaining display-rate animation.
+    const dt=job.last==null?0:Math.min(42,Math.max(0,now-job.last));
+    job.last=now;
+    for(const [id,run] of job.playing){
+      run.time+=dt;
+      if(run.time>=run.duration || job.motion.matches){
+        run.button.removeAttribute('aria-busy');
+        job.playing.delete(id);
+        delete job.progress[id];
+      }else job.progress[id]=run.time/run.duration;
+    }
+    display(job);
+    if(job.playing.size)job.frame=requestAnimationFrame(job.next);
+    else job.last=null;
+  }
+  function mount(){
+    if(typeof Image!=='function')return;
+    const box=document.querySelector('.postcard .panorama');
+    if(!box)return;
+    const region=box.querySelector('[data-scene]').dataset.scene;
+    const {w,h}=cities[region];
+    const buffer=canvas(w,h);
+    const job=current={box,region,buffer,playing:new Map(),progress:{},frame:0,last:null,
+      motion:matchMedia('(prefers-reduced-motion:reduce)'),context:buffer.getContext('2d',{alpha:false}),
+      screen:box.querySelector('canvas').getContext('2d',{alpha:false})};
+    job.next=now=>tick(job,now);
+    function start(paint){
+      if(job!==current||!box.isConnected)return;
+      job.paint=paint;
+      display(job);
+      box.classList.add('ready');
+      if(job.playing.size)job.frame=requestAnimationFrame(job.next);
+    }
+    if(!job.screen||!job.context){job.unavailable=true;return;}
+    if(cached.has(region))return start(cached.get(region));
+    const source=ready(region==='osaka'?'osaka.webp':'cities.webp');
+    const back=region==='kobe'||region==='tokyo'?ready('harbor.webp'):null;
+    Promise.all([source,back]).then(([image,patch])=>{
+      if(job!==current)return;
+      const paint=compose(region,image,patch);
+      cached.set(region,paint);
+      start(paint);
+    }).catch(()=>{
+      if(current!==job)return;
+      cached.delete(region);
+      job.unavailable=true;
+      for(const {button} of job.playing.values())button.removeAttribute('aria-busy');
+      job.playing.clear();
+    });
+  }
+  function play(button){
+    let job=current;
+    if(!job||!job.box.contains(button))return;
+    if(job.unavailable){stop();mount();job=current;}
+    const id=button.dataset.motion;
+    const spot=cities[job.region].spots.find(s=>s[0]===id);
+    if(!spot||job.playing.has(id))return;
+    if(job.motion.matches){showToast(cities[job.region].alt);return;}
+    if(job.unavailable){showToast('插画暂时无法播放');return;}
+    button.setAttribute('aria-busy','true');
+    job.playing.set(id,{duration:spot[2],time:0,button});
+    if(job.paint && !job.frame)job.frame=requestAnimationFrame(job.next);
   }
   document.addEventListener('click',event=>{
-    const button=event.target.closest('button[data-scene]');
-    if(button)void play(button);
+    const button=event.target.closest('button[data-motion]');
+    if(button)play(button);
   });
-  return {show,stop};
+  document.addEventListener('visibilitychange',()=>{
+    if(current)current.last=null;
+  });
+  return {show,stop,mount};
 })();

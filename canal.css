@@ -11,28 +11,6 @@
 .topbar .preview .icon{display:block;width:17px;height:17px}
 .page-head{margin:11px 0 14px}
 .page-head h1{font-size:27px;letter-spacing:-.03em}
-.postcard{position:relative;isolation:isolate;overflow:hidden;width:calc(100% + var(--gutter) * 2);margin-inline:calc(-1 * var(--gutter));aspect-ratio:1903/826;container-type:inline-size}
-.postcard .skyline,.postcard canvas{position:absolute;display:block;bottom:0;left:0;width:100%}
-.postcard canvas{height:100%;pointer-events:none}
-.postcard div.skyline{aspect-ratio:3.025;background-image:url(cities.webp);background-repeat:no-repeat;background-size:100% auto}
-.postcard-kobe .skyline{background-position:50% 0}
-.postcard-himeji .skyline{background-position:50% 50%}
-.postcard-tokyo .skyline{background-position:50% 100%}
-.city-title{position:absolute;left:var(--gutter);top:10%;z-index:1;pointer-events:none;text-align:left}
-.city-title small{display:block;color:#b74129;font-size:clamp(11px,2.95cqw,15px);font-weight:750;letter-spacing:.106em;line-height:1.2}
-.city-title small span{margin:0 .24em;color:#d58f6d}
-.city-title h1{font-weight:790;font-size:clamp(23px,7.6cqw,52px);letter-spacing:-.036em;line-height:1.16;margin-top:.25em}
-.city-title .long-city{font-size:clamp(20px,6.3cqw,45px)}
-/* Same face source, smaller speaking row. */
-main .scene,main .scene[data-size="2"]{--headroom:29px;min-height:0;gap:clamp(16px,6vw,42px);padding:var(--headroom) 0 10px}
-main .scene[data-size="2"]{gap:clamp(24px,9vw,55px)}
-main .scene .speaker,main .scene[data-size="2"] .speaker{width:clamp(46px,13.2vw,63px)}
-main .speaker .friend-name{margin-top:3px;color:#535758;font-size:11px;line-height:1.22;font-weight:500}
-main .speaker .speech,main .speaker[data-speaker="C"] .speech,main .scene[data-size="2"] .speaker[data-speaker="C"] .speech{--color:#252a2e;bottom:calc(100% + 8px);padding:5px 10px;border-radius:11px;max-width:min(60vw,240px);white-space:nowrap}
-main .speaker .speech::after{border-width:5px;left:calc(var(--tip) - 5px)}
-main .speech strong{font-size:12px;line-height:1.22}
-main .scene[data-size="4"] .speaker:first-child .speech{--tip:min(50%,13.5vw)}
-main .scene[data-size="4"] .speaker:last-child .speech{--tip:max(50%,100% - 13.5vw)}
 .calendar{padding:5px 0;gap:0}
 .calendar .date{min-height:48px;min-width:35px;gap:3px}
 .date small{font-size:11px}
@@ -142,12 +120,7 @@ main[data-view="map"] .map-filters{display:grid;grid-template-columns:2fr 3fr;ga
 .nav-btn .icon{width:23px;height:23px}
 .nav-btn[aria-current=page],.nav-btn[aria-current=page] .icon{color:var(--blue)}
 @media(min-width:721px){
-  .postcard{width:100%;margin-inline:auto;max-height:330px;aspect-ratio:3/1;border-radius:0 0 20px 20px}
-  .postcard-osaka{max-height:none;aspect-ratio:1903/826;max-width:735px}
-  main .scene{--headroom:36px}
   .calendar{padding-block:8px}
-  main .speaker .friend-name{font-size:12px}
-  main .speech strong{font-size:14px}
   .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .journal{display:grid;grid-template-columns:1fr 1.1fr;gap:0 24px;align-items:start}
   .journal-tickets{grid-area:1/1}
@@ -173,11 +146,8 @@ main[data-view="map"] .map-filters{display:grid;grid-template-columns:2fr 3fr;ga
   .field-row .minor{font-size:12px}
   .location-note{font-size:10px}
 }
-@media(prefers-reduced-motion:reduce){.speech,.speaker .art{animation:none;transition:none}}
-main .scene,main .scene[data-size="2"]{--headroom:39px}
 .field-card .field-open{padding-top:13px}
 .place-actions{margin-top:2px}
-.postcard .city-title h1{white-space:nowrap}
 #street-map .paper-icon.bare-pin{display:grid}
 #street-map .paper-icon.bare-pin .icon{background:white;border-radius:50%;padding:5px}
 @media(max-width:359px){.place-actions a{font-size:11.5px}.field-card .place-tags>span{font-size:11px}}
