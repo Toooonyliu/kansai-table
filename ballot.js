@@ -196,7 +196,7 @@ window.Ballot = (() => {
     const field = document.getElementById('ballot-url');
     if (!field) return;
     try {
-      if (action === 'native') await navigator.share({title:'关西食旅 · 我的选票', url:field.value});
+      if (action === 'native') await navigator.share({title:'饭团出走 · 我的选票', url:field.value});
       if (action === 'copy') {
         await navigator.clipboard.writeText(field.value);
         status('选票链接已复制');
