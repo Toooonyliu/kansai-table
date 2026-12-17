@@ -30,6 +30,11 @@ window.TripMap = (() => {
     #street-map .is-booked {--ring: #ba3926}
     #street-map .is-saved {--ring: #245d86}
     #street-map .is-chosen {--ring: #15714d}
+    #street-map .is-stay {--ring: #795182}
+    #nearby-panel .near-key .near-stay::before {background: #795182; border-color: #795182}
+    #street-map .is-stay .trip-tick {border-radius: 6px; height: 19px; min-width: 19px}
+    #street-map .is-stay .trip-caption {background: #fff8ff; border: 1px solid #79518266}
+    #street-map .trip-choices .is-stay small {color: var(--ring)}
     #street-map .trip-stamp-art {width: 100%; height: 100%}
     #street-map .trip-stamp::before {
       content: "";
@@ -343,6 +348,7 @@ window.TripMap = (() => {
   }
 
   function markFor(state, place) {
+    if (place.stay) return {theme: 'is-stay', text: '住宿', badge: '宿'};
     if (state.booked.has(place.id)) return {theme: 'is-booked', text: '已预约', badge: '✓'};
     if (state.chosen.has(place.id)) return {theme: 'is-chosen', text: '已选', badge: '★'};
     if (isSaved(state, place)) return {theme: 'is-saved', text: '已收藏', badge: '♥'};
@@ -353,7 +359,8 @@ window.TripMap = (() => {
     const art = document.createElement('span');
     art.className = 'trip-art';
     art.setAttribute('aria-hidden', 'true');
-    art.innerHTML = window.PaperArt?.place(place) || '<span class="trip-plain-pin"></span>';
+    const sprite = place.stay ? window.PaperArt?.stamp('p7') : window.PaperArt?.place(place);
+    art.innerHTML = sprite || '<span class="trip-plain-pin"></span>';
     return art;
   }
 
@@ -412,6 +419,7 @@ window.TripMap = (() => {
     layer.clearLayers();
     const priority = place => {
       if (options.route && options.target?.id === place.id) return 0;
+      if (place.stay) return .5;
       if (booked.has(place.id)) return 1;
       if (chosen.has(place.id)) return 2;
       if (isSaved(state, place)) return 3;
@@ -464,7 +472,7 @@ window.TripMap = (() => {
       }).addTo(layer);
       marker.getElement().setAttribute('aria-label', title + ' · ' + text);
       marker.on('click', () => {
-        if (options.onOrigin) return options.onOrigin([...first.coords]);
+        if (options.onOrigin) return options.onOrigin([...first.coords], first);
         if (members.length === 1) return popup(state, members, first.coords);
         // Different activities can have identical coordinates, e.g. a sunrise
         // event and its observatory. Further zoom cannot separate those.

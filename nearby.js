@@ -36,10 +36,13 @@ window.Nearby = (() => {
     const date = day ? day.id.split('-').slice(1).map(Number).join('/') : '';
     const booked = new Set(Field.booked(day));
     const chosen = new Set(Field.chosen(day));
-    const records = [...Field.places(),...Field.localPins()].filter(p => Array.isArray(p.coords) && p.coords.length === 2 &&
-      p.coords.every(Number.isFinite));
+    const hasCoords = p => Array.isArray(p.coords) && p.coords.length === 2 && p.coords.every(Number.isFinite);
+    // Hotels are map anchors, separate from the guide’s recommendations,
+    // saved places and ticket counts.
+    const stays = (window.Stays?.pins(day, region) || []).filter(hasCoords);
+    const records = [...Field.places(), ...Field.localPins()].filter(p => !p.stay && hasCoords(p));
     for(const p of records)p.saved=p.cat==='名单'||favorites.has(p.id);
-    const byId = new Map(records.map(place => [place.id, place]));
+    const byId = new Map([...records, ...stays].map(place => [place.id, place]));
     const defaultCity = cities[region];
     const allowedCities = new Set(defaultCity ? [defaultCity] : records.map(p => p.city));
     // A day trip can end with dinner in another city.
@@ -53,7 +56,7 @@ window.Nearby = (() => {
       (!p.closed?.includes(date) && (!p.days?.length || p.days.includes(date)))));
     const priority = p => booked.has(p.id) ? 0 : chosen.has(p.id) ? 1 : p.saved ? 2 : p.cat === '限定' ? 3 : 4;
     scope.sort((a,b) => priority(a) - priority(b));
-    return {region, date, booked, chosen, records, byId, defaultCity, scope};
+    return {region, date, booked, chosen, stays, byId, defaultCity, scope, endpoints: [...stays, ...scope]};
   }
 
   function newState(key) {
@@ -65,14 +68,15 @@ window.Nearby = (() => {
   }
 
   function defaults(model) {
-    const {scope, defaultCity, booked, chosen, region} = model;
+    const {scope, defaultCity, booked, chosen, region, endpoints, stays} = model;
     const inCity = scope.filter(p => !defaultCity || p.city === defaultCity);
     const primary = inCity.find(p => booked.has(p.id) || chosen.has(p.id));
+    const hotel = stays.find(p => p.city === defaultCity);
     if (state.origin && !state.origin.id.startsWith('@')) {
-      state.origin = scope.find(p => p.id === state.origin.id);
+      state.origin = endpoints.find(p => p.id === state.origin.id);
     }
-    state.origin ??= primary || inCity.find(p => p.id === areaLandmarks[region]) || inCity[0] || scope[0];
-    if (!scope.some(p => p.id === state.destination)) state.destination = '';
+    state.origin ??= primary || hotel || inCity.find(p => p.id === areaLandmarks[region]) || inCity[0] || endpoints[0];
+    if (!endpoints.some(p => p.id === state.destination)) state.destination = '';
     if (!state.destination || state.destination === state.origin?.id) {
       state.destination = scope.find(p => p.id !== state.origin?.id && booked.has(p.id))?.id ||
         scope.find(p => p.id !== state.origin?.id && chosen.has(p.id))?.id || '';
@@ -123,8 +127,8 @@ window.Nearby = (() => {
   }
 
   function points(model, origin) {
-    const list = model.scope.map(p => {
-      const prefix = model.booked.has(p.id) ? '预约 · ' : model.chosen.has(p.id) ? '已选 · ' : '';
+    const list = model.endpoints.map(p => {
+      const prefix = p.stay ? '住宿 · ' : model.booked.has(p.id) ? '预约 · ' : model.chosen.has(p.id) ? '已选 · ' : '';
       return [p.id, prefix + p.name];
     });
     const starts = [...list];
@@ -135,7 +139,7 @@ window.Nearby = (() => {
       '<button type="button" data-near="pick" aria-pressed="' + state.picking + '">' +
       (state.picking ? '取消选点' : '地图选点') + '</button>' +
       (state.mode === 'route' ? '<label class="near-to"><span>去</span>' +
-        selectControl('destination', '下个活动或餐厅', ends, state.destination) + '</label>' : '') +
+        selectControl('destination', '下一站', ends, state.destination) + '</label>' : '') +
       '</div>';
   }
 
@@ -169,7 +173,7 @@ window.Nearby = (() => {
     if(state.compact && state.mode==='all' && !state.category && !state.minutes)return '';
     const limit = state.compact ? 3 : 6;
     const shown = state.expanded ? results : results.slice(0, limit);
-    if (!state.model.scope.length)return '<p class="near-empty">本区还没有地点，可在收藏页导入带坐标的清单。</p>';
+    if (!state.model.scope.length)return '<p class="near-empty">本区暂无推荐地点，可在收藏页导入带坐标的清单。</p>';
     if (!results.length) return '<p class="near-empty">暂无相符地点。<button type="button" data-near="reset">查看全区</button></p>';
     const toggle = results.length > limit ? '<button type="button" class="near-more" data-near="more" aria-expanded="' +
       state.expanded + '">' + (state.expanded ? '收起' : '查看全部 ' + results.length + ' 个地点') + '</button>' : '';
@@ -193,6 +197,7 @@ window.Nearby = (() => {
       '<div class="near-map"><div id="street-map" role="region" aria-label="互动街道地图"></div>' +
       '<p id="map-fallback" role="status" hidden></p></div>' +
       '<div class="near-key"><span class="near-reserved">已预约</span><span class="near-saved">已收藏</span><span class="near-picked">已选</span>' +
+      (model.stays.length ? '<span class="near-stay">住宿</span>' : '') +
       '<span>可选</span>' + (origin ? '<span class="near-start">起点</span>' : '') +
       '<small aria-live="polite">' + results.length + ' 个地点</small></div>' +
       filters(model, destination) + routeNotes(origin, destination) +
@@ -253,7 +258,7 @@ window.Nearby = (() => {
     navigator.geolocation.getCurrentPosition(position => {
       if (!active()) return;
       const coords = [position.coords.latitude, position.coords.longitude];
-      if (!state.model.scope.some(place => kilometres(coords, place.coords) < 100)) {
+      if (!state.model.endpoints.some(place => kilometres(coords, place.coords) < 100)) {
         unavailable('当前位置离本区较远，请在地图上选点。');
         return;
       }
@@ -316,24 +321,30 @@ window.Nearby = (() => {
     panel.onclick = handleClick;
     panel.onchange = handleChange;
     const {origin, destination, results} = state.view;
-    const {booked, chosen, byId, scope} = state.model;
+    const {booked, chosen, byId, stays, endpoints} = state.model;
     const shown = new Map(results.map(({place}) => [place.id, place]));
     // A filtered list can omit its landmarks. Retain the route endpoints
     // and any explicitly focused point without counting them as new ideas.
     for (const id of [destination?.id, state.focusId]) {
       if (byId.has(id)) shown.set(id, byId.get(id));
     }
-    const places = state.picking ? scope : [...shown.values()];
+    const display = [...shown.values()];
+    for (const hotel of stays) shown.set(hotel.id, hotel);
+    const places = state.picking ? endpoints : [...shown.values()];
     // On a transfer day start close to the day's city. Both cities' pins remain
     // on the map, reachable via zoom or directly from the other city's cards.
-    const group = !places.length && !origin ? scope : state.mode==='all' && !state.category &&
-      state.model.defaultCity ? places.filter(p=>p.city===state.model.defaultCity) : undefined;
+    let group;
+    if (!state.picking) {
+      if (origin) group = [origin, ...display];
+      else if (state.category || state.minutes) group = display.length ? display : endpoints;
+      else if (state.model.defaultCity) group = places.filter(p=>p.city===state.model.defaultCity);
+    }
     TripMap.mount({
       places, region:state.model.region, booked: [...booked], chosen: [...chosen],
       origin: state.picking ? null : origin, target: destination,
       route: !!destination && !state.picking, focusId: state.focusId, group,
-      onPick: id => Field.open(id),
-      onOrigin: state.picking ? coords => setOrigin({id: '@pin', name: '地图选点', coords}) : null
+      onPick: id => byId.get(id)?.stay ? window.Stays.open(id) : Field.open(id),
+      onOrigin: state.picking ? (coords, place) => setOrigin(place || {id: '@pin', name: '地图选点', coords}) : null
     });
   }
 
@@ -347,9 +358,18 @@ window.Nearby = (() => {
     return true;
   }
 
+  // Opening a hotel from a different day must also change the search origin.
+  function around(id) {
+    const place = state?.model.byId.get(id);
+    if (!place) return;
+    clearTransient();
+    Object.assign(state, {mode: 'near', category: '', minutes: 0, radius: 2});
+    setOrigin(place);
+  }
+
   function syncSaved(){
     if(!state)return;
     if (state.category==='saved')refresh();
   }
-  return {html,mount,focus,syncSaved};
+  return {html,mount,focus,around,syncSaved};
 })();

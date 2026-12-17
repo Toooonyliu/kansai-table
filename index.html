@@ -7,16 +7,17 @@
 <meta name="referrer" content="no-referrer">
 <title>关西与东京 · Kansai Table</title>
 <link rel="preload" href="assets/friends.webp?v=cutpaper7" as="image">
-<link rel="stylesheet" href="travel.css?v=canal18">
+<link rel="stylesheet" href="travel.css?v=flight19">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" id="leaflet"></script>
-<link rel="stylesheet" href="travellers.css?v=canal18">
-<link rel="stylesheet" href="field.css?v=canal18">
-<link rel="stylesheet" href="nearby.css?v=canal18">
-<link rel="stylesheet" href="ballot.css?v=canal18">
-<link rel="stylesheet" href="budget.css?v=canal18">
-<link rel="stylesheet" href="canal.css?v=canal18">
+<link rel="stylesheet" href="travellers.css?v=flight19">
+<link rel="stylesheet" href="field.css?v=flight19">
+<link rel="stylesheet" href="nearby.css?v=flight19">
+<link rel="stylesheet" href="ballot.css?v=flight19">
+<link rel="stylesheet" href="budget.css?v=flight19">
+<link rel="stylesheet" href="canal.css?v=flight19">
 <link rel="preload" href="osaka.webp" as="image">
+<link rel="stylesheet" href="stays.css?v=flight19">
 </head>
 <body>
 <header class="topbar">
@@ -567,7 +568,7 @@ function clearBookings() {
   remembered = false;
   dialog.close();
   render();
-  showToast(saved ? '已隐藏预约并清除本地副本，原文件仍可导入' : '已隐藏，请清除此网站的浏览数据');
+  showToast(saved ? '餐厅预约已隐藏，住宿可在「全部住宿」中清除' : '已隐藏，请清除此网站的浏览数据');
 }
 
 function sheetContent(html) {
@@ -577,13 +578,16 @@ function sheetContent(html) {
   dialog.scrollTop = 0;
 }
 
-function showPrivacy(update = false) {
+function showPrivacy(update = false,staysOnly = false) {
   if (!bookings || update) {
-    const action = bookings ? '更新预约' : '导入预约';
-    sheetContent('<h2 id="detail-title">'+action+'</h2><p>选择行程的 JSON 文件，查看预约信息和随附的 PDF 确认单。</p>' +
-      '<form id="import-orders" class="collection-form private-form"><label>预约文件<input class="field" type="file" name="orders" required accept=".json,application/json"></label>' +
-      '<label class="remember"><input type="checkbox" name="remember"'+(remembered ? ' checked' : '')+'>在此浏览器记住预约</label>' +
-      '<p>文件只在本机读取。仅在个人设备上勾选，其他使用此浏览器的人也能查看。可在「我的预约」中清除记录。</p>' +
+    const action = staysOnly ? '导入住宿' : bookings ? '更新预约' : '导入预约';
+    const memo=staysOnly ? Stays.remembered() : remembered;
+    const statement=staysOnly ? '选择本次旅行的住宿 JSON 文件。只更新住宿，不会改动餐厅预约。' :
+      '支持本次旅行的餐厅预约、住宿或合并 JSON 文件。文件和附件只在本机读取。';
+    sheetContent('<h2 id="detail-title">'+action+'</h2><p>'+statement+'</p>' +
+      '<form id="import-orders" '+(staysOnly?'data-stays-only':'')+' class="collection-form private-form"><label>预约文件<input class="field" type="file" name="orders" required accept=".json,application/json"></label>' +
+      '<label class="remember"><input type="checkbox" name="remember"'+(memo ? ' checked' : '')+'>在此浏览器记住导入的信息</label>' +
+      '<p>仅在个人设备上勾选。可分别在「我的预约」和「全部住宿」中清除本机记录。</p>' +
       '<p class="form-error" role="alert"></p><button class="action primary">' + icon('ticket') + action + '</button></form>');
     return;
   }
@@ -591,7 +595,7 @@ function showPrivacy(update = false) {
     '<button class="action update-orders" data-update-orders>' + icon('ticket') + '更新预约文件</button>' +
     lunchNotice(bookings.get('shibaken'),bookings.get('tables')) +
     '<div class="ticket-list">' + restaurants.filter(r=>bookings.has(r.id)).map(r => stopCard(r)).join('') + '</div>' +
-    '<button class="action lock-button" data-lock>' + icon('lock') + '隐藏并清除本地预约</button>');
+    '<button class="action lock-button" data-lock>' + icon('lock') + '隐藏并清除本地餐厅预约</button>');
 }
 
 function editLink(id) {
@@ -614,8 +618,20 @@ async function saveForm(form) {
     if (form.id === 'import-orders') {
       const file = values.get('orders');
       if (!file || file.size > maxBookingBytes) throw new Error('Invalid file');
-      const parsed = parseOrders(JSON.parse(await file.text()));
+      const payload=JSON.parse(await file.text());
       if (!dialog.open || !form.isConnected) return;
+      if(payload?.trip!=='kansai-2026')throw Error('wrong trip');
+      const stays=payload.stays!=null?Stays.parse(payload.stays):null;
+      const keep=values.has('remember');
+      if(form.hasAttribute('data-stays-only') || payload.bookings==null){
+        if(!stays)throw Error('missing stays');
+        const persisted=Stays.install(stays,keep);
+        render();
+        Stays.overview();
+        if(keep&&!persisted)detailContent.querySelector('.stay-help').textContent='存储空间不足，住宿仅在本次浏览中显示。';
+        return;
+      }
+      const parsed=parseOrders(payload);
       const merged = new Map(bookings);
       for (const [id,row] of parsed) {
         const previous = bookings?.get(id);
@@ -633,6 +649,7 @@ async function saveForm(form) {
         error.textContent = '未能清除旧记录，请检查浏览器的存储设置。';
         return;
       }
+      if(stays)Stays.install(stays,keep);
       revokeReceipts();
       bookings = merged;
       globalThis.sharedBook?.combine();
@@ -640,8 +657,8 @@ async function saveForm(form) {
       if (remember && !remembered) writeLocal(bookingKey,null);
       dialog.close();
       render();
-      showToast(remembered ? '已保存 '+bookings.size+' 笔预约' : remember ? '无法持久保存，预约仅本次有效' :
-        '已导入 '+parsed.size+' 笔预约，仅本次浏览有效');
+      const summary=parsed.size+' 笔预约'+(stays?'、'+stays.length+' 段住宿':'');
+      showToast('已导入 '+summary+(remembered&&(!stays||Stays.remembered())?'，已保存到本机':remember?'，请检查存储空间':'，仅本次有效'));
     } else {
       const id = form.dataset.order;
       const value = values.get('url').trim();
@@ -655,7 +672,7 @@ async function saveForm(form) {
       showDetail(id);
     }
   } catch {
-    error.textContent = form.id === 'import-orders' ? '无法读取，请选择本次关西行程的预约 JSON 文件。' : '未保存链接，请重试。';
+    error.textContent = form.id === 'import-orders' ? '请检查是否选择了本次旅行的预约或住宿 JSON 文件。' : '未保存链接，请重试。';
   } finally { button.disabled = false; }
 }
 
@@ -1030,6 +1047,7 @@ function showDetail(id,privateOnly=false,saved='') {
 const renderers = {itinerary, explore:explorePage, map:mapPage, collection:collectionPage};
 
 function render() {
+  Postcard.stop();
   TripMap.destroy();
   main.setAttribute('data-view',page);
   for (const button of nav.querySelectorAll('button')) {
@@ -1071,7 +1089,7 @@ document.addEventListener('click', event => {
   const data = button.dataset;
   if (data.budget!==undefined) return Budget.open();
   if (data.backup!==undefined && bookings) {
-    const file=new Blob([JSON.stringify({trip:'kansai-2026',bookings:[...bookings.values()]},null,2)],{type:'application/json'});
+    const file=new Blob([JSON.stringify({trip:'kansai-2026',bookings:[...bookings.values()],...Stays.backup()},null,2)],{type:'application/json'});
     const a=document.createElement('a');
     a.download='kansai-confirmations-private.json';
     a.href=URL.createObjectURL(file);a.click();
@@ -1353,23 +1371,25 @@ dialog.addEventListener('close', () => {
 });
 
 </script>
-<script src="travellers.js?v=canal18"></script>
-<script src="culture.js?v=canal18"></script>
-<script src="scenery.js?v=canal18"></script>
-<script src="lifestyle.js?v=canal18"></script>
-<script src="food.js?v=canal18"></script>
-<script src="dining.js?v=canal18"></script>
-<script src="photos.js?v=canal18"></script>
-<script src="labels.js?v=canal18"></script>
-<script src="kinds.js?v=canal18"></script>
-<script src="paper.js?v=canal18"></script>
-<script src="decoder.js?v=canal18"></script>
-<script src="cartography.js?v=canal18"></script>
-<script src="map.js?v=canal18"></script>
-<script src="ballot.js?v=canal18"></script>
-<script src="budget.js?v=canal18"></script>
-<script src="field.js?v=canal18"></script>
-<script src="nearby.js?v=canal18"></script>
+<script src="travellers.js?v=flight19"></script>
+<script src="culture.js?v=flight19"></script>
+<script src="scenery.js?v=flight19"></script>
+<script src="lifestyle.js?v=flight19"></script>
+<script src="food.js?v=flight19"></script>
+<script src="dining.js?v=flight19"></script>
+<script src="photos.js?v=flight19"></script>
+<script src="labels.js?v=flight19"></script>
+<script src="kinds.js?v=flight19"></script>
+<script src="paper.js?v=flight19"></script>
+<script src="postcard.js?v=flight19"></script>
+<script src="stays.js?v=flight19"></script>
+<script src="decoder.js?v=flight19"></script>
+<script src="cartography.js?v=flight19"></script>
+<script src="map.js?v=flight19"></script>
+<script src="ballot.js?v=flight19"></script>
+<script src="budget.js?v=flight19"></script>
+<script src="field.js?v=flight19"></script>
+<script src="nearby.js?v=flight19"></script>
 <script>
 render();
 restoreBookings();
@@ -1378,7 +1398,7 @@ globalThis.addEventListener?.('hashchange', () => {
   if (location.hash === '#bookings') showPrivacy();
 });
 </script>
-<script src="shared.js?v=canal18"></script>
+<script src="shared.js?v=flight19"></script>
 <script>if(sharedBook.personal().length)render()</script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

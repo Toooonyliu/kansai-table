@@ -239,9 +239,9 @@ window.Field = (() => {
     const highlight=own.length?section('已决定去')+grid(own):'';
     const note=day.id===splitDate && region==='kobe'?'<p class="transfer-note">四人一起吃午餐，之后大海和 Tony 前往东京。</p>':'';
     const reserved=meals.length||extra ? head+tickets(list,extra) :
-      '<div class="open-day"><span>'+icon('ticket')+'当天暂无预约</span>'+actions+'</div>';
+      '<div class="open-day"><span>'+icon('ticket')+'当天暂无餐厅预约</span>'+actions+'</div>';
     return '<div class="journal">'+
-      '<section class="journal-tickets">'+reserved+note+highlight+'</section>'+
+      '<section class="journal-tickets">'+reserved+note+Stays.summary(day)+highlight+'</section>'+
       Nearby.html(day,true)+
       '<section class="journal-options">'+
       (suggestions.length?section('当天灵感','<button class="minor" data-page="explore">更多选择 '+icon('next')+'</button>')+grid(suggestions):'')+
@@ -249,6 +249,7 @@ window.Field = (() => {
   }
   function allTickets() {
     sheetContent('<h2 id="detail-title">全程预约</h2><p>按日期查看。可在本机导入私人预约码和时间。</p>'+
+      '<button class="action field-venue" data-lodging>'+icon('calendar')+'全程住宿 · 3 段</button>'+
       days.map(d=>{
         const items=restaurants.filter(p=>(linkedBooking(p)?.date||dayFor(p).id)===d.id);
         const extra=window.sharedBook?.cards(d.id,'','all',items)||'';

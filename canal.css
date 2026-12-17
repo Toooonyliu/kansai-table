@@ -23,8 +23,6 @@
 .city-title small span{margin:0 .24em;color:#d58f6d}
 .city-title h1{font-weight:790;font-size:clamp(23px,7.6cqw,52px);letter-spacing:-.036em;line-height:1.16;margin-top:.25em}
 .city-title .long-city{font-size:clamp(20px,6.3cqw,45px)}
-.crab-hit{position:absolute;left:57%;width:31%;top:29%;height:39%;min-height:44px;border-radius:5px;z-index:2}
-.crab-hit:focus-visible{outline:2px solid var(--blue)}
 /* Same face source, smaller speaking row. */
 main .scene,main .scene[data-size="2"]{--headroom:29px;min-height:0;gap:clamp(16px,6vw,42px);padding:var(--headroom) 0 10px}
 main .scene[data-size="2"]{gap:clamp(24px,9vw,55px)}

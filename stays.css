@@ -1,0 +1,27 @@
+/* A full-size tap target keeps the illustration unobstructed on narrow phones. */
+.postcard .scene-hit{position:absolute;inset:0;width:100%;height:100%;z-index:2;cursor:pointer;outline-offset:-3px}
+.postcard:not(.postcard-osaka) canvas{height:auto;aspect-ratio:3.025;pointer-events:none}
+.postcard .scene-hit:focus-visible{outline:2px solid var(--blue);border-radius:8px}
+.overnight{margin:11px 0 16px}
+.overnight header{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px}
+.overnight h2{font-size:19px;font-weight:730;letter-spacing:-.025em}
+.overnight .minor{font-size:13px;min-height:39px}
+.overnight .minor svg{width:15px}
+.stay-list{border:1px solid #dedfdf;border-radius:17px;overflow:hidden}
+.stay-card{width:100%;display:flex;text-align:left;align-items:center;gap:11px;padding:12px 13px}
+.stay-card+.stay-card{border-top:1px solid var(--rule)}
+.stay-card .paper-icon{width:46px}
+.stay-words{flex:1;min-width:0;line-height:1.36;overflow-wrap:anywhere}
+.stay-words strong{display:block;font-size:16px;letter-spacing:-.015em}
+.stay-words small,.stay-head small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.stay-tag{color:#70507c;background:#f7f1f8;border-radius:6px;padding:4px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+.stay-card>.icon{width:15px;color:var(--muted);margin-left:-6px}
+.stay-overview{margin:18px 0}
+.stay-details{overflow-wrap:anywhere}
+.stay-head{display:flex;gap:16px;align-items:center}
+.stay-head .paper-icon{width:80px}
+.stay-head h2{font-size:21px}
+.sheet .stay-help{font-size:12px;color:var(--muted)}
+.sheet .stay-details .sheet-actions{margin-top:18px}
+@media(max-width:360px){.stay-card{padding-inline:10px;gap:8px}.stay-tag{font-size:11px}.stay-words strong{font-size:15px}.stay-card .paper-icon{width:40px}}
+@media(hover:hover){.stay-card:hover{background:#faf9f6}}
