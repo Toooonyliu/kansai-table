@@ -241,10 +241,12 @@ window.Field = (() => {
     const suggestions=[...options,...picked].slice(0,Math.max(3,options.length));
     const highlight=own.length?section('已决定去')+grid(own):'';
     const note=day.id===splitDate && region==='kobe'?'<p class="transfer-note">四人一起吃午餐，之后大海和 Tony 前往东京。</p>':'';
+    const flights=Flights.summary(day);
     const reserved=meals.length||extra ? head+tickets(list,extra) :
       '<div class="open-day"><span>'+icon('ticket')+'当天暂无餐厅预约</span>'+actions+'</div>';
     return '<div class="journal">'+
-      '<section class="journal-tickets">'+reserved+note+Stays.summary(day)+highlight+'</section>'+
+      '<section class="journal-tickets">'+
+      (meals.length||extra ? reserved+flights : flights+reserved)+note+Stays.summary(day)+highlight+'</section>'+
       Nearby.html(day,true)+
       '<section class="journal-options">'+
       (suggestions.length?section('当天灵感','<button class="minor" data-page="explore">更多选择 '+icon('next')+'</button>')+grid(suggestions):'')+

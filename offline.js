@@ -1,8 +1,8 @@
 // No booking API, files, weather, geolocation, third-party services or map tiles.
-const cacheName = 'kansai-rivers-21';
+const cacheName = 'kansai-arrival-22';
 const shell = [
   'index.html', 'travel.css', 'travellers.css', 'field.css', 'nearby.css', 'ballot.css', 'budget.css',
-  'canal.css','stays.css','postcard.css','skylife.js','lanterns.js','riverboat.js','moat.js','postcard.js','stays.js','hotels.webp','tokyo.js','harbor.webp','labels.js','kinds.js','paper.js','decoder.js','clear.webp','generic.webp','cartography.js', 'travellers.js', 'culture.js', 'scenery.js', 'lifestyle.js', 'food.js', 'dining.js',
+  'canal.css','stays.css','flights.css','flights.js','postcard.css','skylife.js','lanterns.js','riverboat.js','moat.js','postcard.js','stays.js','hotels.webp','tokyo.js','harbor.webp','labels.js','kinds.js','paper.js','decoder.js','clear.webp','generic.webp','cartography.js', 'travellers.js', 'culture.js', 'scenery.js', 'lifestyle.js', 'food.js', 'dining.js',
   'photos.js', 'map.js', 'nearby.js', 'field.js', 'ballot.js', 'budget.js', 'shared.js', 'dishes.webp','sights.webp','objects.webp','osaka.webp','cities.webp',
   'real-shitennoji.jpg', 'real-castle.jpg', 'real-umeda.jpg', 'real-port-tower.jpg',
   ...['friends','spots','places'].map(n=>'assets/'+n+'.webp')
@@ -12,7 +12,7 @@ self.addEventListener('install', event=>{
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll([...urls])));
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(names=>Promise.all(names.filter(k=>/^kansai-(paper|canal|flight|inn|rivers)-/.test(k)&&k!==cacheName).map(k=>caches.delete(k)))));
+  event.waitUntil(caches.keys().then(names=>Promise.all(names.filter(k=>/^kansai-(paper|canal|flight|inn|rivers|arrival)-/.test(k)&&k!==cacheName).map(k=>caches.delete(k)))));
 });
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;

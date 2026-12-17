@@ -1,0 +1,29 @@
+.air-day{margin:11px 0 12px}
+.air-day header,.air-group h3{display:flex;align-items:center;gap:9px}
+.air-day header{margin-bottom:6px}
+.air-day h2{font-size:19px;font-weight:730;letter-spacing:-.025em}
+.air-day small,.air-group small{font-size:12px;color:var(--muted);font-weight:400}
+.air-day .minor{font-size:13px;min-height:39px}
+.air-day .minor svg{width:15px}
+.air-list{list-style:none;margin:0;padding:0 14px;border:1px solid #dedfdf;border-radius:17px}
+.air-list li{display:flex;gap:10px;align-items:center;min-height:55px;line-height:1.35;padding-block:7px}
+.air-list li+li{border-top:1px solid var(--rule)}
+.air-illustration{width:37px;flex:none;color:#1a74ad}
+.takeoff .air-illustration{color:#d94d2f}
+.air-route{font-size:14px;font-weight:550;letter-spacing:-.01em}
+.air-route>span:first-child{color:#767c80}
+.air-event{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--muted);white-space:nowrap;font-size:12px}
+.air-event time{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:-.025em}
+.air-group h3{font-size:16px;margin:18px 0 8px}
+.sheet .air-group p{font-size:12px;margin-top:6px}
+@media(max-width:370px){
+ .air-list{padding-inline:10px}
+ .air-list li{gap:6px}
+ .air-illustration{width:29px}
+ .air-route{font-size:13px}
+ .air-event{gap:4px}
+ .air-event time{font-size:17px}
+}
+.book-actions:has([data-flights]){display:grid;grid-template-columns:1.3fr 1fr 1fr 1.1fr}
+.book-actions:has([data-flights]) .primary{grid-column:1/-1}
+.book-actions:has([data-flights]) .action{padding-inline:3px}

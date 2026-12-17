@@ -124,7 +124,7 @@ globalThis.sharedBook = (() => {
     sheetContent(title('预约簿')+'<p>'+intro+'</p>'+
       '<div class="shared-actions book-actions">'+
       button(bookings?'我的预约 · '+bookings.size+' 笔':'导入私人预约','private','','action primary','lock')+
-      '<button data-all-tickets class="action">全程预约</button><button data-lodging class="action">住宿</button><button data-budget class="action">'+icon('wallet')+'预算</button></div>'+
+      '<button data-all-tickets class="action">全程预约</button><button data-lodging class="action">住宿</button><button data-flights class="action">航班</button><button data-budget class="action">'+icon('wallet')+'预算</button></div>'+
       (bookings?'<div class="shared-actions">'+button('添加本机预约','add','','action','ticket')+
         '<button class="action" data-backup>导出预约及住宿</button></div>':'')+
       '<div class="book-list">'+status()+ordered().map(card).join('')+'</div>'+
