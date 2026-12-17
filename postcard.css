@@ -9,9 +9,12 @@
 }
 .panorama{
   position:absolute;inset:auto auto 0 -2.5%;width:105%;
-  background:url(cities.webp) center / 100% auto no-repeat
+  background:url(cities.webp) center / 100% auto no-repeat;
+  background-image:image-set(url(cities-hd.avif) type("image/avif"), url(cities.webp) type("image/webp"))
 }
-.postcard-osaka .panorama{width:100%;left:0;background-image:url(osaka.webp)}
+.postcard-osaka .panorama{width:100%;left:0;background-image:url(osaka.webp);
+  background-image:image-set(url(osaka-hd.avif) type("image/avif"), url(osaka.webp) type("image/webp"))
+}
 .postcard-kobe .panorama{background-position:50% 0}
 .postcard-tokyo .panorama{background-position:50% 100%}
 /* Leave the still under the opaque canvas. In WebKit, a new canvas can

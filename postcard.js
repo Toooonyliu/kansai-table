@@ -88,19 +88,26 @@ window.Postcard = (() => {
   }
   function prepareCrab(image){
     const w=1494,h=648;
-    const src=canvas(w,h).getContext('2d',{willReadFrequently:true});
-    src.drawImage(image,0,0,w,h);
-    const board=canvas(450,248),bg=board.getContext('2d');
-    bg.drawImage(image,-855,-191,w,h);
+    const rx=image.width/w,ry=image.height/h;
+    // Take cuts from the same native pixel grid as the painted facade.
+    // World coordinates remain unchanged, including the eight pivots.
+    const bx=Math.floor(855*rx),by=Math.floor(191*ry);
+    const board=canvas(Math.ceil(1305*rx)-bx,Math.ceil(439*ry)-by);
+    const bg=board.getContext('2d');
+    bg.drawImage(image,-bx,-by);
+    bg.setTransform(rx,0,0,ry,-bx,-by);
     const parts=joints.map(([x,y,side,n,points])=>{
-      const left=side===1?860:1130,top=n===0?196:280;
-      const sprite=canvas(185,156);
+      const sx=Math.floor((side===1?860:1130)*rx),sy=Math.floor((n===0?196:280)*ry);
+      const left=sx/rx,top=sy/ry;
+      const sprite=canvas(Math.ceil(185*rx),Math.ceil(156*ry));
       const c=sprite.getContext('2d',{willReadFrequently:true});
-      const data=src.getImageData(left,top,sprite.width,sprite.height);
+      c.drawImage(image,-sx,-sy);
+      const data=c.getImageData(0,0,sprite.width,sprite.height);
+      c.clearRect(0,0,sprite.width,sprite.height);
       const mask=path(points);
       // Scan a raster mask, instead of asking the browser to perform a
       // path hit test for every pixel while the first scene is loading.
-      c.save();c.translate(-left,-top);c.fill(mask);c.restore();
+      c.save();c.setTransform(rx,0,0,ry,-sx,-sy);c.fill(mask);c.restore();
       const coverage=c.getImageData(0,0,sprite.width,sprite.height).data;
       for(let i=0;i<data.data.length;i+=4){
         const px=data.data;
@@ -112,14 +119,14 @@ window.Postcard = (() => {
         }
       }
       c.putImageData(data,0,0);
-      bg.save();bg.translate(-855,-191);
+      bg.save();
       bg.fillStyle='#fbf6ef';bg.fill(mask);
       bg.restore();
       return {x,y,side,n,left,top,sprite};
     });
     // The shell is the foreground occluder. Cover all eight pivot seams.
     const shell=path([993,356,997,342,1001,324,1016,305,1040,288,1062,276,1119,276,1144,294,1156,307,1166,323,1173,350,1171,378,1161,396,1143,411,1091,426,1030,414,1005,399,996,380]);
-    return {parts,board,shell,image};
+    return {parts,board,shell,image,rx,ry,bx,by};
   }
   function angle(side,n,t){
     // Adjacent legs share the same stroke; at maximum travel the lowest
@@ -130,12 +137,12 @@ window.Postcard = (() => {
     return side*envelope*(n===0 ? .022+.084*sin(phase) : .074*sin(phase-.085*n));
   }
   function crab(ctx,t){
-    const {board,parts,shell,image}=puppet;
-    ctx.drawImage(board,855,191);
+    const {board,parts,shell,image,rx,ry,bx,by}=puppet;
+    ctx.drawImage(board,bx/rx,by/ry,board.width/rx,board.height/ry);
     for(const part of parts){
       const {x,y,left,top,side,n,sprite}=part;
       ctx.save();ctx.translate(x,y);ctx.rotate(angle(side,n,t));
-      ctx.drawImage(sprite,left-x,top-y);ctx.restore();
+      ctx.drawImage(sprite,left-x,top-y,sprite.width/rx,sprite.height/ry);ctx.restore();
     }
     ctx.save();ctx.clip(shell);ctx.drawImage(image,0,0,1494,648);ctx.restore();
   }
@@ -263,8 +270,9 @@ window.Postcard = (() => {
   // between slightly different still and animated versions of the city.
   function compose(region,source,back){
     const {w,h,top}=cities[region];
-    const paper=canvas(w,h),c=paper.getContext('2d',{alpha:false});
-    c.drawImage(source,0,top,w,h,0,0,w,h);
+    const paper=region==='osaka'?canvas(source.width,source.height):canvas(w,h);
+    const c=paper.getContext('2d',{alpha:false});
+    c.drawImage(source,0,-top);
     // The shared printing plate has a couple of stray pixels from the rows
     // above/below. Keep those out of the white sky and Himeji moat.
     c.fillStyle='white';
@@ -280,11 +288,11 @@ window.Postcard = (() => {
     c.save();
     c.globalCompositeOperation='lighter';
     c.fillStyle=region==='osaka'?'#020202':'#010101';
-    c.fillRect(0,0,w,h);c.restore();
+    c.fillRect(0,0,paper.width,paper.height);c.restore();
     const effects={};
     const finish=fringe(w,h);
     if(region==='osaka'){
-      puppet??=prepareCrab(source);
+      if(puppet?.image!==source)puppet=prepareCrab(source);
       effects.cruise=Riverboat.prepare(source);
       effects.crab=crab;
       effects.fireworks=Skylife.fireworks;
@@ -302,16 +310,22 @@ window.Postcard = (() => {
       effects.petals=Skylife.petals;
     }
     const painters=Object.entries(effects);
-    return function paint(ctx,progress){
-      ctx.drawImage(paper,0,0);
+    function paint(ctx,progress){
+      ctx.drawImage(paper,0,0,w,h);
       for(const [id,draw] of painters)draw(ctx,progress[id]||0);
       finish(ctx);
-    };
+    }
+    paint.nativeWidth=paper.width;
+    paint.nativeHeight=paper.height;
+    return paint;
   }
   function stop(){
     if(!current)return;
     const job=current;
     current=null;
+    job.observer?.disconnect();
+    window.removeEventListener?.('resize',job.resize);
+    job.density?.removeEventListener?.('change',job.resize);
     cancelAnimationFrame(job.frame);
     for(const {button,sound} of job.playing.values()){
       sound?.stop();
@@ -320,9 +334,40 @@ window.Postcard = (() => {
     job.playing.clear();
     job.buffer.width=job.buffer.height=1;
   }
+  // The design coordinates never change. Only allocate a larger backing
+  // store when the displayed pixels would exceed the source. A 2560px cap
+  // bounds the two RGBA surfaces to under 22 MiB together in landscape.
+  function fit(job){
+    const {box,buffer,screen,context,region}=job;
+    const {w,h}=cities[region];
+    const bounds=box.getBoundingClientRect?.();
+    const ratio=window.devicePixelRatio||1;
+    const requested=bounds?Math.round(bounds.width*ratio):0;
+    const width=Math.min(2560,Math.max(job.paint.nativeWidth || w,requested));
+    const height=width===job.paint.nativeWidth?job.paint.nativeHeight:Math.round(width*h/w);
+    // Keep native samples for modest reductions. When shrinking beyond
+    // 2:1, first resolve to twice the physical viewport to prevent aliasing
+    // on narrow bridge rails without softening the whole illustration.
+    const reduce=requested>0 && width>requested*2;
+    const outWidth=reduce?2*requested:width;
+    const outHeight=reduce?2*Math.round(bounds.height*ratio):height;
+    if(job.fitted && buffer.width===width && buffer.height===height &&
+        screen.canvas.width===outWidth && screen.canvas.height===outHeight)return false;
+    if(buffer.width!==width)buffer.width=width;
+    if(buffer.height!==height)buffer.height=height;
+    context.setTransform(width/w,0,0,height/h,0,0);
+    context.imageSmoothingQuality='high';
+    if(screen.canvas.width!==outWidth)screen.canvas.width=outWidth;
+    if(screen.canvas.height!==outHeight)screen.canvas.height=outHeight;
+    screen.imageSmoothingEnabled=true;
+    screen.imageSmoothingQuality=width>outWidth*1.75?'high':'low';
+    job.fitted=true;
+    return true;
+  }
   function display(job){
     job.paint(job.context,job.progress);
-    job.screen.drawImage(job.buffer,0,0);
+    const {width,height}=job.screen.canvas;
+    job.screen.drawImage(job.buffer,0,0,width,height);
   }
   function tick(job,now){
     if(current!==job)return;
@@ -362,13 +407,34 @@ window.Postcard = (() => {
     function start(paint){
       if(job!==current||!box.isConnected)return;
       job.paint=paint;
+      const watchDensity=()=>{
+        const ratio=window.devicePixelRatio||1;
+        if(job.pixelRatio===ratio)return;
+        job.pixelRatio=ratio;
+        job.density?.removeEventListener?.('change',job.resize);
+        job.density=matchMedia('(resolution: '+ratio+'dppx)');
+        job.density.addEventListener?.('change',job.resize);
+      };
+      job.resize=()=>{
+        if(current!==job || !box.isConnected)return;
+        watchDensity();
+        if(fit(job))display(job);
+      };
+      if(typeof ResizeObserver==='function'){
+        job.observer=new ResizeObserver(job.resize);
+        job.observer.observe(box);
+      }
+      window.addEventListener?.('resize',job.resize);
+      watchDensity();
+      fit(job);
       display(job);
       box.classList.add('ready');
       if(job.playing.size)job.frame=requestAnimationFrame(job.next);
     }
     if(!job.screen||!job.context){job.unavailable=true;return;}
     if(cached.has(region))return start(cached.get(region));
-    const source=ready(region==='osaka'?'osaka.webp':'cities.webp');
+    const name=region==='osaka'?'osaka':'cities';
+    const source=ready(name+'-hd.avif').catch(()=>ready(name+'.webp'));
     const back=region==='kobe'||region==='tokyo'?ready('harbor.webp'):null;
     Promise.all([source,back]).then(([image,patch])=>{
       if(job!==current)return;

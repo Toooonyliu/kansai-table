@@ -1,9 +1,9 @@
 // No booking API, files, weather, geolocation, third-party services or map tiles.
-const cacheName = 'kansai-journey-25';
+const cacheName = 'kansai-journey-26';
 const shell = [
   'index.html', 'soundbook.html', 'foley.js', 'sound.js', 'journey.svg', 'journey.png', 'receipts.js', 'travel.css', 'travellers.css', 'field.css', 'nearby.css', 'ballot.css', 'budget.css',
   'canal.css','stays.css','flights.css','flights.js','postcard.css','skylife.js','lanterns.js','riverboat.js','moat.js','postcard.js','stays.js','hotels.webp','tokyo.js','harbor.webp','labels.js','kinds.js','paper.js','decoder.js','clear.webp','generic.webp','cartography.js', 'travellers.js', 'culture.js', 'scenery.js', 'lifestyle.js', 'food.js', 'dining.js',
-  'photos.js', 'map.js', 'nearby.js', 'field.js', 'ballot.js', 'budget.js', 'shared.js', 'dishes.webp','sights.webp','objects.webp','osaka.webp','cities.webp',
+  'photos.js', 'map.js', 'nearby.js', 'field.js', 'ballot.js', 'budget.js', 'shared.js', 'dishes.webp','sights.webp','objects.webp','osaka.webp','cities.webp','osaka-hd.avif','cities-hd.avif',
   'real-shitennoji.jpg', 'real-castle.jpg', 'real-umeda.jpg', 'real-port-tower.jpg',
   ...['friends','spots','places'].map(n=>'assets/'+n+'.webp')
 ];
