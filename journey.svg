@@ -1,5 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
-  <title>关西之旅</title>
-  <rect width="180" height="180" rx="35" fill="#d8432e"/>
-  <text x="90" y="138" fill="#fff" font-family="PingFang SC,Hiragino Sans GB,Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="137" font-weight="700" text-anchor="middle">旅</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>关西之旅 · 姬路城</title>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#a38e76" d="M10 47h44l5 13q-26 4-54 0z"/>
+    <path fill="#d6bfa1" d="m11 49 10 1-2 5-10 1zm12 1h10v5H21zm-9 7 12-1-1 5H12zm14-1h11l1 5H27z"/>
+    <path fill="#665b4c" d="m45 49 9-1 5 12-16 1z"/>
+    <path fill="#fffdf6" stroke="#294346" stroke-width="2" d="M19 10h26v12l5 4v11l5 4v10H9V41l5-4V26l5-4Z"/>
+    <path fill="#e6dbcb" d="M39 11h5v11h-5zm4 14h6v12h-6zm3 13h8v12h-8z"/>
+    <path fill="#243637" d="M23 13h4v5h-4zm14 0h4v5h-4zM18 28h4v5h-4zm24 0h4v5h-4zM14 43h4v6h-4zm10 0h4v6h-4zm12 0h4v6h-4zm10 0h4v6h-4z"/>
+    <path fill="#f5a813" d="M21 6Q17 4 21 0l2 3 4-1-1 4zm22 0q4-2 0-6l-2 3-4-1 1 4z"/>
+    <g fill="#197276" stroke="#103f46" stroke-width="2">
+      <path d="M12 9q6 1 10-4h20q4 5 10 4-2 4-11 3H23q-9 1-11-3Z"/>
+      <path d="M7 24q7 1 12-5l4 1 9-5 9 5 4-1q5 6 12 5-2 4-9 3H16q-7 1-9-3Z"/>
+      <path d="M2 38q7 2 12-6l6 3 12-6 12 6 6-3q5 8 12 6-2 5-11 4H13Q4 43 2 38Z"/>
+    </g>
+    <path fill="#fffdf6" d="m21 28 11-9 11 9zm-3 15 14-10 14 10z"/>
+    <path fill="#183b40" d="M30 23h4v4h-4zm0 14h4v5h-4z"/>
+    <path fill="#56a952" d="M1 57q-2-6 4-8 2-6 8-2 4 0 5 6 5 0 5 6H3zm40 2q-1-5 4-7 1-4 5-4 5-7 10 0 6 1 3 10z"/>
+    <path fill="#197354" d="M1 60q-3-9 6-8 4-5 9 3 6-2 8 5zm38 0q0-6 6-5 4-6 9-3 7-1 9 7z"/>
+  </g>
 </svg>
